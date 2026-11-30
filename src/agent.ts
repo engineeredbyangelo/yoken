@@ -1,5 +1,14 @@
-import type { Message, Provider, ToolDef, Usage } from "./types.js";
+import type { Approver, Message, Provider, ToolCall, ToolDef, Usage } from "./types.js";
 import type { SessionLog } from "./session.js";
+
+export interface AgentOptions {
+  provider: Provider;
+  tools: ToolDef[];
+  system: string;
+  log: SessionLog;
+  /** Consulted before any tool with requiresApproval runs. */
+  approve: Approver;
+}
 
 export interface AgentEvents {
   /** Fires repeatedly while the model is writing. */
@@ -11,6 +20,8 @@ export interface AgentEvents {
   onUsage?(turn: Usage, total: Usage): void;
 }
 
+const MAX_STEPS = 50;
+
 /**
  * THE AGENT LOOP. This is the whole trick:
  *   1. send messages + tools to the model
@@ -18,21 +29,28 @@ export interface AgentEvents {
  *   3. repeat until it answers with no tool calls
  */
 export class Agent {
+  readonly provider: Provider;
+  readonly tools: ToolDef[];
+  readonly system: string;
   messages: Message[] = [];
   total: Usage = { inputTokens: 0, outputTokens: 0 };
   lastRequest: unknown = null;
 
-  constructor(
-    public provider: Provider,
-    public tools: ToolDef[],
-    public system: string,
-    private log: SessionLog,
-  ) {}
+  private readonly log: SessionLog;
+  private readonly approve: Approver;
+
+  constructor(opts: AgentOptions) {
+    this.provider = opts.provider;
+    this.tools = opts.tools;
+    this.system = opts.system;
+    this.log = opts.log;
+    this.approve = opts.approve;
+  }
 
   async send(input: string, ev: AgentEvents = {}): Promise<void> {
     this.push({ role: "user", content: input });
 
-    for (let step = 0; step < 50; step++) {
+    for (let step = 0; step < MAX_STEPS; step++) {
       const res = await this.provider.complete(this.system, this.messages, this.tools, ev.onDelta);
       this.lastRequest = res.rawRequest;
       this.log.write("request", res.rawRequest);
@@ -47,16 +65,29 @@ export class Agent {
 
       for (const call of res.message.toolCalls) {
         ev.onToolCall?.(call.name, call.args);
-        const tool = this.tools.find((t) => t.name === call.name);
-        let result: string;
-        try {
-          result = tool ? await tool.run(call.args) : `Error: unknown tool ${call.name}`;
-        } catch (e: any) {
-          result = `Error: ${e.message}`;
-        }
+        const result = await this.runTool(call);
         ev.onToolResult?.(call.name, result);
         this.push({ role: "tool", content: result, toolCallId: call.id });
       }
+    }
+  }
+
+  /** Looks up the tool, asks for approval if needed, runs it. Always returns a string for the model. */
+  private async runTool(call: ToolCall): Promise<string> {
+    const tool = this.tools.find((t) => t.name === call.name);
+    if (!tool) return `Error: unknown tool ${call.name}`;
+
+    if (tool.requiresApproval) {
+      const decision = await this.approve(call);
+      this.log.write("approval", { tool: call.name, args: call.args, decision });
+      // A denial is information, not a crash: the model reads it and can change course.
+      if (decision === "deny") return "The user denied this action. Ask them how to proceed or try a different approach.";
+    }
+
+    try {
+      return await tool.run(call.args);
+    } catch (e: any) {
+      return `Error: ${e.message}`;
     }
   }
 

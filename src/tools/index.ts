@@ -11,12 +11,14 @@ const str = (description: string) => ({ type: "string", description });
 export const coreTools: ToolDef[] = [
   {
     name: "read",
+    requiresApproval: false,
     description: "Read a text file.",
     parameters: { type: "object", properties: { path: str("File path") }, required: ["path"] },
     run: async ({ path }) => readFile(String(path), "utf8"),
   },
   {
     name: "write",
+    requiresApproval: true,
     description: "Create or overwrite a file.",
     parameters: {
       type: "object",
@@ -31,6 +33,7 @@ export const coreTools: ToolDef[] = [
   },
   {
     name: "edit",
+    requiresApproval: true,
     description: "Replace an exact, unique snippet of text in a file.",
     parameters: {
       type: "object",
@@ -47,6 +50,7 @@ export const coreTools: ToolDef[] = [
   },
   {
     name: "bash",
+    requiresApproval: true,
     description: "Run a shell command and return stdout/stderr.",
     parameters: { type: "object", properties: { command: str("Shell command") }, required: ["command"] },
     run: async ({ command }) => {

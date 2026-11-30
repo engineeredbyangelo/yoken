@@ -24,8 +24,16 @@ export interface ToolDef {
   description: string;
   /** JSON Schema for the tool's arguments. */
   parameters: Record<string, unknown>;
+  /** True if this tool can change your system (files, shell). The user is asked first. */
+  requiresApproval: boolean;
   run(args: Record<string, unknown>): Promise<string>;
 }
+
+/** How the user answered an approval prompt. */
+export type Decision = "allow" | "deny" | "always";
+
+/** Asks someone (a human, a policy, a test) whether a tool call may run. */
+export type Approver = (call: ToolCall) => Promise<Decision>;
 
 export interface Usage {
   inputTokens: number;

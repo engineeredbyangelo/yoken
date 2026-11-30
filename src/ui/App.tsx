@@ -3,7 +3,8 @@ import Spinner from "ink-spinner";
 import TextInput from "ink-text-input";
 import { useState } from "react";
 import type { Agent } from "../agent.js";
-import type { Usage } from "../types.js";
+import type { Approver, Decision, ToolCall, Usage } from "../types.js";
+import { ApprovalPrompt } from "./ApprovalPrompt.js";
 
 /** One line in the transcript. Static items are printed once and never re-rendered. */
 type Entry =
@@ -14,12 +15,35 @@ type Entry =
 let nextId = 0;
 const entry = (e: Omit<Entry, "id"> & Record<string, unknown>) => ({ ...e, id: nextId++ }) as Entry;
 
-export function App({ agent, logPath }: { agent: Agent; logPath: string }) {
+/** A tool call waiting on the user, plus the function that unblocks the agent. */
+type Pending = { call: ToolCall; resolve: (d: Decision) => void };
+
+interface AppProps {
+  /** Builds the agent once, given a way to ask the human for approval. */
+  createAgent: (askHuman: Approver) => Agent;
+  logPath: string;
+  yolo: boolean;
+}
+
+export function App({ createAgent, logPath, yolo }: AppProps) {
   const { exit } = useApp();
+  const [pending, setPending] = useState<Pending | null>(null);
+  // The agent awaits this promise; the ApprovalPrompt resolves it.
+  const [agent] = useState(() =>
+    createAgent((call) => new Promise((resolve) => setPending({ call, resolve }))),
+  );
+
+  function decide(d: Decision) {
+    pending?.resolve(d);
+    setPending(null);
+    if (d === "deny") add({ kind: "info", text: `Denied ${pending?.call.name}` });
+    if (d === "always") add({ kind: "info", text: `${pending?.call.name} is now auto-approved for this session` });
+  }
   const [entries, setEntries] = useState<Entry[]>([
     entry({ kind: "info", text: `Yoken · ${agent.provider.name}/${agent.provider.model}` }),
     entry({ kind: "info", text: `Session log: ${logPath}` }),
     entry({ kind: "info", text: "Commands: /context  /cost  /clear  /exit   ·   Ctrl+O toggles context panel" }),
+    ...(yolo ? [entry({ kind: "error", text: "--yolo: all tools run WITHOUT asking." })] : []),
   ]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -85,6 +109,9 @@ export function App({ agent, logPath }: { agent: Agent; logPath: string }) {
 
       {showContext && <ContextPanel agent={agent} />}
 
+      {pending ? (
+        <ApprovalPrompt call={pending.call} onDecide={decide} />
+      ) : (
       <Box borderStyle="round" borderColor={busy ? "yellow" : "green"} paddingX={1}>
         {busy ? (
           <Text color="yellow">
@@ -97,6 +124,7 @@ export function App({ agent, logPath }: { agent: Agent; logPath: string }) {
           </>
         )}
       </Box>
+      )}
 
       <StatusBar agent={agent} lastTurn={lastTurn} showContext={showContext} />
     </Box>

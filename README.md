@@ -20,6 +20,14 @@ npm run dev
 
 Set `YOKEN_MODEL` to override the model.
 
+## Safety: approvals
+Tools that can change your system (`write`, `edit`, `bash`) ask before running and show you the exact command or diff:
+- `y` allow once · `n` deny (the model is told and can change course) · `a` always allow that tool this session
+- `read` never asks.
+- `npm run dev -- --yolo` skips all prompts. Use with care.
+
+Every decision is recorded in the session log.
+
 ## Commands
 - `/context` or `Ctrl+O`: toggle the context panel (what the model sees)
 - `/clear`: empty the conversation context
@@ -31,8 +39,9 @@ Set `YOKEN_MODEL` to override the model.
 1. `src/types.ts`: what an agent is (messages + tools)
 2. `src/agent.ts`: the agent loop
 3. `src/tools/index.ts`: read / write / edit / bash
-4. `src/providers/`: translating to each model API
-5. `src/cli.tsx` + `src/ui/App.tsx`: the Ink terminal UI
+4. `src/permissions.ts`: approval policies
+5. `src/providers/`: translating to each model API
+6. `src/cli.tsx` + `src/ui/App.tsx`: the Ink terminal UI
 
 ## License
 MIT

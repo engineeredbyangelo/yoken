@@ -2,9 +2,11 @@
 import { readFileSync } from "node:fs";
 import { render } from "ink";
 import { Agent } from "./agent.js";
+import { allowAll, rememberAlways } from "./permissions.js";
 import { providerFromEnv } from "./providers/index.js";
 import { SessionLog } from "./session.js";
 import { coreTools } from "./tools/index.js";
+import type { Approver } from "./types.js";
 import { App } from "./ui/App.js";
 
 const SYSTEM = `You are a coding agent running in Yoken, a transparent harness.
@@ -22,7 +24,9 @@ function replay(file: string) {
   }
 }
 
-const [cmd, arg] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const yolo = args.includes("--yolo");
+const [cmd, arg] = args.filter((a) => !a.startsWith("--"));
 if (cmd === "replay") {
   if (!arg) {
     console.error("Usage: yoken replay <session.jsonl>");
@@ -33,8 +37,16 @@ if (cmd === "replay") {
   try {
     const provider = providerFromEnv();
     const log = new SessionLog();
-    const agent = new Agent(provider, coreTools, SYSTEM, log);
-    render(<App agent={agent} logPath={log.path} />);
+    // Composition root: the one place where policy and wiring are decided.
+    const createAgent = (askHuman: Approver) =>
+      new Agent({
+        provider,
+        tools: coreTools,
+        system: SYSTEM,
+        log,
+        approve: yolo ? allowAll : rememberAlways(askHuman),
+      });
+    render(<App createAgent={createAgent} logPath={log.path} yolo={yolo} />);
   } catch (e: any) {
     console.error(`Error: ${e.message}`);
     process.exit(1);
