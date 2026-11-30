@@ -23,6 +23,7 @@ export function App({ agent, logPath }: { agent: Agent; logPath: string }) {
   ]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [streaming, setStreaming] = useState("");
   const [showContext, setShowContext] = useState(false);
   const [lastTurn, setLastTurn] = useState<Usage>({ inputTokens: 0, outputTokens: 0 });
 
@@ -53,14 +54,22 @@ export function App({ agent, logPath }: { agent: Agent; logPath: string }) {
     setBusy(true);
     try {
       await agent.send(text, {
-        onText: (t) => add({ kind: "assistant", text: t }),
-        onToolCall: (name, args) => add({ kind: "tool", name, args: JSON.stringify(args) }),
+        onDelta: (d) => setStreaming((s) => s + d),
+        onText: (t) => {
+          setStreaming("");
+          add({ kind: "assistant", text: t });
+        },
+        onToolCall: (name, args) => {
+          setStreaming("");
+          add({ kind: "tool", name, args: JSON.stringify(args) });
+        },
         onToolResult: (_, r) => add({ kind: "result", text: r }),
         onUsage: (u) => setLastTurn(u),
       });
     } catch (e: any) {
       add({ kind: "error", text: e.message });
     }
+    setStreaming("");
     setBusy(false);
   }
 
@@ -68,12 +77,18 @@ export function App({ agent, logPath }: { agent: Agent; logPath: string }) {
     <Box flexDirection="column">
       <Static items={entries}>{(e) => <EntryView key={e.id} e={e} />}</Static>
 
+      {streaming && (
+        <Box marginY={1}>
+          <Text>{streaming}</Text>
+        </Box>
+      )}
+
       {showContext && <ContextPanel agent={agent} />}
 
       <Box borderStyle="round" borderColor={busy ? "yellow" : "green"} paddingX={1}>
         {busy ? (
           <Text color="yellow">
-            <Spinner type="dots" /> thinking…
+            <Spinner type="dots" /> {streaming ? "writing…" : "thinking…"}
           </Text>
         ) : (
           <>

@@ -1,4 +1,5 @@
-import type { Message, ModelResponse, Provider } from "../types.js";
+import type { Message, ModelResponse, Provider, ToolCall } from "../types.js";
+import { sse } from "./sse.js";
 
 /**
  * OpenAI-compatible Chat Completions adapter.
@@ -8,9 +9,11 @@ export function openaiCompatible(model: string, apiKey: string, baseUrl: string,
   return {
     name,
     model,
-    async complete(system, messages, tools): Promise<ModelResponse> {
+    async complete(system, messages, tools, onDelta): Promise<ModelResponse> {
       const body = {
         model,
+        stream: true,
+        stream_options: { include_usage: true },
         messages: [{ role: "system", content: system }, ...messages.map(toOpenAI)],
         tools: tools.map((t) => ({
           type: "function",
@@ -23,16 +26,37 @@ export function openaiCompatible(model: string, apiKey: string, baseUrl: string,
         body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error(`${name} ${res.status}: ${await res.text()}`);
-      const data: any = await res.json();
-      const msg = data.choices[0].message;
-      const toolCalls = (msg.tool_calls ?? []).map((c: any) => ({
-        id: c.id,
-        name: c.function.name,
-        args: JSON.parse(c.function.arguments || "{}"),
+
+      // Chunks carry text deltas and tool-call fragments keyed by index.
+      let text = "";
+      const calls: Record<number, { id: string; name: string; args: string }> = {};
+      const usage = { inputTokens: 0, outputTokens: 0 };
+      for await (const chunk of sse(res)) {
+        if (chunk.usage) {
+          usage.inputTokens = chunk.usage.prompt_tokens ?? 0;
+          usage.outputTokens = chunk.usage.completion_tokens ?? 0;
+        }
+        const delta = chunk.choices?.[0]?.delta;
+        if (!delta) continue;
+        if (delta.content) {
+          text += delta.content;
+          onDelta?.(delta.content);
+        }
+        for (const tc of delta.tool_calls ?? []) {
+          const c = (calls[tc.index ?? 0] ??= { id: "", name: "", args: "" });
+          if (tc.id) c.id = tc.id;
+          if (tc.function?.name) c.name += tc.function.name;
+          if (tc.function?.arguments) c.args += tc.function.arguments;
+        }
+      }
+      const toolCalls: ToolCall[] = Object.values(calls).map((c, i) => ({
+        id: c.id || `call_${i}`,
+        name: c.name,
+        args: c.args ? JSON.parse(c.args) : {},
       }));
       return {
-        message: { role: "assistant", content: msg.content ?? "", toolCalls },
-        usage: { inputTokens: data.usage?.prompt_tokens ?? 0, outputTokens: data.usage?.completion_tokens ?? 0 },
+        message: { role: "assistant", content: text, toolCalls },
+        usage,
         rawRequest: body,
       };
     },

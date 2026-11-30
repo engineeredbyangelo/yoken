@@ -42,5 +42,11 @@ export interface ModelResponse {
 export interface Provider {
   name: string;
   model: string;
-  complete(system: string, messages: Message[], tools: ToolDef[]): Promise<ModelResponse>;
+  /** Streams text through onDelta as it arrives, then resolves with the full response. */
+  complete(
+    system: string,
+    messages: Message[],
+    tools: ToolDef[],
+    onDelta?: (text: string) => void,
+  ): Promise<ModelResponse>;
 }

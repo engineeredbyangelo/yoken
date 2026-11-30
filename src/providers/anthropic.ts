@@ -1,14 +1,16 @@
-import type { Message, ModelResponse, Provider, ToolDef } from "../types.js";
+import type { Message, ModelResponse, Provider, ToolCall } from "../types.js";
+import { sse } from "./sse.js";
 
 /** Anthropic Messages API adapter. Uses plain fetch so nothing is hidden. */
 export function anthropic(model: string, apiKey: string): Provider {
   return {
     name: "anthropic",
     model,
-    async complete(system, messages, tools): Promise<ModelResponse> {
+    async complete(system, messages, tools, onDelta): Promise<ModelResponse> {
       const body = {
         model,
         max_tokens: 4096,
+        stream: true,
         system,
         tools: tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.parameters })),
         messages: toAnthropic(messages),
@@ -19,14 +21,31 @@ export function anthropic(model: string, apiKey: string): Provider {
         body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error(`Anthropic ${res.status}: ${await res.text()}`);
-      const data: any = await res.json();
-      const text = data.content.filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
-      const toolCalls = data.content
-        .filter((b: any) => b.type === "tool_use")
-        .map((b: any) => ({ id: b.id, name: b.name, args: b.input }));
+
+      // Anthropic streams content blocks: text deltas and tool_use JSON fragments.
+      let text = "";
+      const blocks: Record<number, { id: string; name: string; json: string }> = {};
+      const usage = { inputTokens: 0, outputTokens: 0 };
+      for await (const ev of sse(res)) {
+        if (ev.type === "message_start") usage.inputTokens = ev.message.usage?.input_tokens ?? 0;
+        else if (ev.type === "content_block_start" && ev.content_block.type === "tool_use")
+          blocks[ev.index] = { id: ev.content_block.id, name: ev.content_block.name, json: "" };
+        else if (ev.type === "content_block_delta") {
+          if (ev.delta.type === "text_delta") {
+            text += ev.delta.text;
+            onDelta?.(ev.delta.text);
+          } else if (ev.delta.type === "input_json_delta") blocks[ev.index].json += ev.delta.partial_json;
+        } else if (ev.type === "message_delta") usage.outputTokens = ev.usage?.output_tokens ?? usage.outputTokens;
+        else if (ev.type === "error") throw new Error(`Anthropic stream error: ${JSON.stringify(ev.error)}`);
+      }
+      const toolCalls: ToolCall[] = Object.values(blocks).map((b) => ({
+        id: b.id,
+        name: b.name,
+        args: b.json ? JSON.parse(b.json) : {},
+      }));
       return {
         message: { role: "assistant", content: text, toolCalls },
-        usage: { inputTokens: data.usage.input_tokens, outputTokens: data.usage.output_tokens },
+        usage,
         rawRequest: body,
       };
     },

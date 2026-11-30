@@ -2,6 +2,9 @@ import type { Message, Provider, ToolDef, Usage } from "./types.js";
 import type { SessionLog } from "./session.js";
 
 export interface AgentEvents {
+  /** Fires repeatedly while the model is writing. */
+  onDelta?(text: string): void;
+  /** Fires once with the complete text of an assistant turn. */
   onText?(text: string): void;
   onToolCall?(name: string, args: unknown): void;
   onToolResult?(name: string, result: string): void;
@@ -30,7 +33,7 @@ export class Agent {
     this.push({ role: "user", content: input });
 
     for (let step = 0; step < 50; step++) {
-      const res = await this.provider.complete(this.system, this.messages, this.tools);
+      const res = await this.provider.complete(this.system, this.messages, this.tools, ev.onDelta);
       this.lastRequest = res.rawRequest;
       this.log.write("request", res.rawRequest);
 
