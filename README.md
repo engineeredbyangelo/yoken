@@ -5,6 +5,13 @@
 Yoken is a **transparent, hackable** CLI coding agent. You can see every prompt, tool call and token, and the core is small enough to read in an afternoon.
 
 ## Quick start
+No API key? Try the offline demo model first:
+```bash
+npm install
+YOKEN_PROVIDER=demo npm run dev
+```
+
+With a real model:
 ```bash
 npm install
 export ANTHROPIC_API_KEY=sk-...        # or see Providers below
@@ -17,6 +24,7 @@ npm run dev
 | `anthropic` (default) | `ANTHROPIC_API_KEY` |
 | `openai` | `OPENAI_API_KEY`, optional `OPENAI_BASE_URL` (OpenRouter etc.) |
 | `ollama` | optional `OLLAMA_BASE_URL` |
+| `demo` | none (scripted, offline) |
 
 Set `YOKEN_MODEL` to override the model.
 
