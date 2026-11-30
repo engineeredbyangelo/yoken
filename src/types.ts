@@ -1,0 +1,46 @@
+/**
+ * Core types. These are provider-neutral: every provider adapter translates
+ * to/from these shapes. Reading this file tells you what an "agent" really is:
+ * a list of messages plus a set of tools.
+ */
+
+export type Role = "user" | "assistant" | "tool";
+
+export interface ToolCall {
+  id: string;
+  name: string;
+  args: Record<string, unknown>;
+}
+
+export interface Message {
+  role: Role;
+  content: string;
+  toolCalls?: ToolCall[]; // assistant only
+  toolCallId?: string; // tool only
+}
+
+export interface ToolDef {
+  name: string;
+  description: string;
+  /** JSON Schema for the tool's arguments. */
+  parameters: Record<string, unknown>;
+  run(args: Record<string, unknown>): Promise<string>;
+}
+
+export interface Usage {
+  inputTokens: number;
+  outputTokens: number;
+}
+
+export interface ModelResponse {
+  message: Message;
+  usage: Usage;
+  /** Exact JSON sent to the API — surfaced for transparency. */
+  rawRequest: unknown;
+}
+
+export interface Provider {
+  name: string;
+  model: string;
+  complete(system: string, messages: Message[], tools: ToolDef[]): Promise<ModelResponse>;
+}

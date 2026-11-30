@@ -1,0 +1,42 @@
+#!/usr/bin/env node
+import { readFileSync } from "node:fs";
+import { render } from "ink";
+import { Agent } from "./agent.js";
+import { providerFromEnv } from "./providers/index.js";
+import { SessionLog } from "./session.js";
+import { coreTools } from "./tools/index.js";
+import { App } from "./ui/App.js";
+
+const SYSTEM = `You are a coding agent running in Yoken, a transparent harness.
+Working directory: ${process.cwd()}
+Use tools to read, write, edit files and run shell commands. Be concise.`;
+
+function replay(file: string) {
+  const c = { dim: "\x1b[2m", cyan: "\x1b[36m", yellow: "\x1b[33m", green: "\x1b[32m", reset: "\x1b[0m" };
+  for (const line of readFileSync(file, "utf8").split("\n").filter(Boolean)) {
+    const { type, data } = JSON.parse(line);
+    if (type !== "message") continue;
+    const color = data.role === "user" ? c.green : data.role === "tool" ? c.dim : c.cyan;
+    console.log(`${color}[${data.role}]${c.reset} ${data.content}`);
+    for (const t of data.toolCalls ?? []) console.log(`${c.yellow}  → ${t.name} ${JSON.stringify(t.args)}${c.reset}`);
+  }
+}
+
+const [cmd, arg] = process.argv.slice(2);
+if (cmd === "replay") {
+  if (!arg) {
+    console.error("Usage: yoken replay <session.jsonl>");
+    process.exit(1);
+  }
+  replay(arg);
+} else {
+  try {
+    const provider = providerFromEnv();
+    const log = new SessionLog();
+    const agent = new Agent(provider, coreTools, SYSTEM, log);
+    render(<App agent={agent} logPath={log.path} />);
+  } catch (e: any) {
+    console.error(`Error: ${e.message}`);
+    process.exit(1);
+  }
+}
