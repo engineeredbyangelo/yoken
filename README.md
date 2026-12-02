@@ -1,5 +1,7 @@
 # Yoken
 
+[![CI](https://github.com/engineeredbyangelo/yoken/actions/workflows/ci.yml/badge.svg)](https://github.com/engineeredbyangelo/yoken/actions/workflows/ci.yml)
+
 > An open source harness that helps humans work better with AI agents.
 
 Yoken is a **transparent, hackable** coding agent for your terminal. You can see every prompt, tool call and token, and the core is small enough to read in an afternoon.
@@ -56,7 +58,10 @@ Every message, request and approval is saved to `~/.yoken/sessions/*.jsonl`. Rep
 git clone https://github.com/engineeredbyangelo/yoken && cd yoken
 npm install
 npm run dev -- -p demo
+npm run check    # typecheck + tests + build
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 Code map (read in this order):
 1. `src/types.ts`: what an agent is (messages + tools)

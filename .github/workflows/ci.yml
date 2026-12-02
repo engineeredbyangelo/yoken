@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+      - name: CLI starts
+        run: |
+          node dist/cli.js --version
+          node dist/cli.js --help > /dev/null
+
+      - name: Installer works with a freshly built package
+        run: |
+          bash -n install.sh
+          npm pack --silent
+          YOKEN_PKG="$PWD/$(ls yoken-*.tgz)" bash install.sh
+          export PATH="$(npm prefix -g)/bin:$HOME/.local/bin:$PATH"
+          yoken --version

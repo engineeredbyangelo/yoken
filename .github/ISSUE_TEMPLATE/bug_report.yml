@@ -1,0 +1,35 @@
+name: Bug report
+description: Something isn't working
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `yoken -p ...`
+        2. Type ...
+  - type: input
+    attributes:
+      label: Yoken version
+      description: Output of `yoken --version`
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Provider / model
+      placeholder: anthropic / claude-sonnet-4-5
+  - type: input
+    attributes:
+      label: OS and Node version
+      placeholder: Ubuntu 24.04, Node 22.3
+  - type: textarea
+    attributes:
+      label: Session log (optional)
+      description: Relevant lines from `~/.yoken/sessions/*.jsonl` (run `/session` to find it). Remove anything private first.
+      render: json

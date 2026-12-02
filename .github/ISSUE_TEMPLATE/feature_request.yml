@@ -1,0 +1,16 @@
+name: Feature idea
+description: Suggest something that would help people work better with agents
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: What problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What would you like to happen?
+  - type: textarea
+    attributes:
+      label: How does it help users learn or see what the agent is doing?
+      description: Optional, but this is what Yoken cares about most.
