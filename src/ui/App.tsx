@@ -9,6 +9,7 @@ import { InputBar } from "./InputBar.js";
 import { StatusBar } from "./StatusBar.js";
 import { glyph, theme } from "./theme.js";
 import { EntryView, summarizeArgs, type Entry } from "./Transcript.js";
+import type { WelcomeInfo } from "./Welcome.js";
 
 /** A tool call waiting on the user, plus the function that unblocks the agent. */
 type Pending = { call: ToolCall; resolve: (d: Decision) => void };
@@ -17,20 +18,18 @@ type NewEntry = Entry extends infer E ? (E extends Entry ? Omit<E, "id"> : never
 interface AppProps {
   /** Builds the agent once, given a way to ask the human for approval. */
   createAgent: (askHuman: Approver) => Agent;
-  logPath: string;
-  yolo: boolean;
-  /** Optional one-line tip under the banner (e.g. "no API key found"). */
-  hint?: string;
+  welcome: WelcomeInfo;
 }
 
 let nextId = 0;
 
-export function App({ createAgent, logPath, yolo, hint }: AppProps) {
+export function App({ createAgent, welcome }: AppProps) {
+  const { logPath } = welcome;
   const { exit } = useApp();
   const [pending, setPending] = useState<Pending | null>(null);
   const [agent] = useState(() => createAgent((call) => new Promise((resolve) => setPending({ call, resolve }))));
   const [entries, setEntries] = useState<Entry[]>(() => [
-    { id: nextId++, kind: "banner", provider: agent.provider.name, model: agent.provider.model, hint, yolo },
+    { id: nextId++, kind: "welcome", info: welcome },
   ]);
   const [busy, setBusy] = useState(false);
   const [streaming, setStreaming] = useState("");

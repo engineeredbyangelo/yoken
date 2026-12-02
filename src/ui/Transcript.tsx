@@ -1,9 +1,10 @@
 import { Box, Text } from "ink";
 import { glyph, theme } from "./theme.js";
+import { Welcome, type WelcomeInfo } from "./Welcome.js";
 
 /** One item in the conversation transcript. Printed once, never re-rendered. */
 export type Entry =
-  | { id: number; kind: "banner"; provider: string; model: string; hint?: string; yolo: boolean }
+  | { id: number; kind: "welcome"; info: WelcomeInfo }
   | { id: number; kind: "user" | "assistant" | "info" | "error"; text: string }
   | { id: number; kind: "tool"; name: string; summary: string }
   | { id: number; kind: "result"; text: string };
@@ -12,17 +13,8 @@ const RESULT_LINES = 4;
 
 export function EntryView({ e }: { e: Entry }) {
   switch (e.kind) {
-    case "banner":
-      return (
-        <Box flexDirection="column" marginBottom={1}>
-          <Text>
-            <Text color={theme.accent} bold>yoken</Text>
-            <Text color={theme.muted}>  {e.provider}/{e.model}  ·  /help for commands</Text>
-          </Text>
-          {e.hint && <Text color={theme.muted}>{e.hint}</Text>}
-          {e.yolo && <Text color={theme.error}>--yolo: tools run without asking</Text>}
-        </Box>
-      );
+    case "welcome":
+      return <Welcome info={e.info} />;
     case "user":
       return (
         <Box marginTop={1}>

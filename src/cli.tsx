@@ -9,16 +9,11 @@ import { SessionLog } from "./session.js";
 import { coreTools } from "./tools/index.js";
 import type { Approver } from "./types.js";
 import { App } from "./ui/App.js";
+import { VERSION } from "./version.js";
 
 const SYSTEM = `You are a coding agent running in Yoken, a transparent harness.
 Working directory: ${process.cwd()}
 Use tools to read, write, edit files and run shell commands. Be concise.`;
-
-/** package.json sits one level above both src/ and dist/. */
-function version(): string {
-  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-  return pkg.version;
-}
 
 function replay(file: string) {
   const c = { dim: "\x1b[2m", cyan: "\x1b[36m", yellow: "\x1b[33m", green: "\x1b[32m", reset: "\x1b[0m" };
@@ -37,7 +32,7 @@ function main() {
     case "help":
       return console.log(HELP);
     case "version":
-      return console.log(version());
+      return console.log(VERSION);
     case "error":
       console.error(parsed.message);
       process.exit(1);
@@ -56,10 +51,16 @@ function main() {
           log,
           approve: config.yolo ? allowAll : rememberAlways(askHuman),
         });
-      const hint = config.fellBackToDemo
-        ? "No API key found, so you're in demo mode. Set ANTHROPIC_API_KEY or OPENAI_API_KEY, or run: yoken -p ollama"
-        : undefined;
-      render(<App createAgent={createAgent} logPath={log.path} yolo={config.yolo} hint={hint} />);
+      const welcome = {
+        version: VERSION,
+        provider: provider.name,
+        model: provider.model,
+        cwd: process.cwd(),
+        logPath: log.path,
+        yolo: config.yolo,
+        demoFallback: config.fellBackToDemo,
+      };
+      render(<App createAgent={createAgent} welcome={welcome} />);
     }
   }
 }
