@@ -13,7 +13,7 @@ curl -fsSL https://raw.githubusercontent.com/engineeredbyangelo/yoken/main/insta
 
 Or with npm directly:
 ```bash
-npm install -g github:engineeredbyangelo/yoken
+npm install -g https://github.com/engineeredbyangelo/yoken/releases/latest/download/yoken.tgz
 ```
 
 ## Use

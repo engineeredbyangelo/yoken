@@ -3,7 +3,8 @@
 #   curl -fsSL https://raw.githubusercontent.com/engineeredbyangelo/yoken/main/install.sh | bash
 set -euo pipefail
 
-REPO="github:engineeredbyangelo/yoken"
+# Prebuilt package from the latest GitHub Release (no build tools needed).
+PKG="https://github.com/engineeredbyangelo/yoken/releases/latest/download/yoken.tgz"
 MIN_NODE=20
 
 say()  { printf '\033[36m›\033[0m %s\n' "$*"; }
@@ -19,12 +20,12 @@ major=$(node -p 'process.versions.node.split(".")[0]')
 prefix=$(npm prefix -g)
 if [ -w "$prefix/lib" ] 2>/dev/null || [ -w "$prefix" ]; then
   say "Installing Yoken with npm…"
-  npm install -g "$REPO" --no-fund --no-audit --loglevel=error
+  npm install -g "$PKG" --no-fund --no-audit --loglevel=error
   bin_dir="$prefix/bin"
 else
   prefix="$HOME/.local"
   say "Installing Yoken to $prefix (no sudo needed)…"
-  npm install -g "$REPO" --prefix "$prefix" --no-fund --no-audit --loglevel=error
+  npm install -g "$PKG" --prefix "$prefix" --no-fund --no-audit --loglevel=error
   bin_dir="$prefix/bin"
 fi
 
