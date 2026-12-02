@@ -2,13 +2,37 @@
   "name": "yoken",
   "version": "0.1.0",
   "description": "An open source harness that helps humans work better with AI agents.",
+  "keywords": [
+    "ai",
+    "agent",
+    "coding-agent",
+    "cli",
+    "llm",
+    "transparent",
+    "harness"
+  ],
+  "homepage": "https://github.com/engineeredbyangelo/yoken#readme",
+  "bugs": {
+    "url": "https://github.com/engineeredbyangelo/yoken/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/engineeredbyangelo/yoken.git"
+  },
   "license": "MIT",
+  "author": "engineeredbyangelo",
   "type": "module",
   "bin": {
     "yoken": "dist/cli.js"
   },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "tsc",
+    "prepare": "npm run build",
     "dev": "tsx src/cli.tsx",
     "start": "node dist/cli.js",
     "typecheck": "tsc --noEmit"
@@ -16,16 +40,15 @@
   "engines": {
     "node": ">=20"
   },
+  "dependencies": {
+    "ink": "^5.2.1",
+    "ink-spinner": "^5.0.0",
+    "react": "^18.3.1"
+  },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/react": "^18.3.32",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0"
-  },
-  "dependencies": {
-    "ink": "^5.2.1",
-    "ink-spinner": "^5.0.0",
-    "ink-text-input": "^6.0.0",
-    "react": "^18.3.1"
   }
 }

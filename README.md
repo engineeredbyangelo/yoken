@@ -2,54 +2,70 @@
 
 > An open source harness that helps humans work better with AI agents.
 
-Yoken is a **transparent, hackable** CLI coding agent. You can see every prompt, tool call and token, and the core is small enough to read in an afternoon.
+Yoken is a **transparent, hackable** coding agent for your terminal. You can see every prompt, tool call and token, and the core is small enough to read in an afternoon.
 
-## Quick start
-No API key? Try the offline demo model first:
+## Install
+Requires Node.js 20+.
+
 ```bash
-npm install
-YOKEN_PROVIDER=demo npm run dev
+curl -fsSL https://raw.githubusercontent.com/engineeredbyangelo/yoken/main/install.sh | bash
 ```
 
-With a real model:
+Or with npm directly:
 ```bash
-npm install
-export ANTHROPIC_API_KEY=sk-...        # or see Providers below
-npm run dev
+npm install -g github:engineeredbyangelo/yoken
 ```
 
-## Providers (model-agnostic)
-| `YOKEN_PROVIDER` | Env vars |
+## Use
+```bash
+yoken                      # start (no API key? it opens the offline demo)
+yoken -p anthropic         # pick a provider
+yoken -p ollama -m llama3  # local model
+yoken --help
+```
+
+| Provider | Needs |
 |---|---|
-| `anthropic` (default) | `ANTHROPIC_API_KEY` |
-| `openai` | `OPENAI_API_KEY`, optional `OPENAI_BASE_URL` (OpenRouter etc.) |
-| `ollama` | optional `OLLAMA_BASE_URL` |
-| `demo` | none (scripted, offline) |
+| `anthropic` | `ANTHROPIC_API_KEY` |
+| `openai` | `OPENAI_API_KEY` (optional `OPENAI_BASE_URL` for OpenRouter etc.) |
+| `ollama` | a running Ollama (optional `OLLAMA_BASE_URL`) |
+| `demo` | nothing: scripted, offline |
 
-Set `YOKEN_MODEL` to override the model.
+With no `--provider`, Yoken uses Anthropic or OpenAI if a key is set, otherwise the demo.
 
-## Safety: approvals
-Tools that can change your system (`write`, `edit`, `bash`) ask before running and show you the exact command or diff:
-- `y` allow once · `n` deny (the model is told and can change course) · `a` always allow that tool this session
-- `read` never asks.
-- `npm run dev -- --yolo` skips all prompts. Use with care.
+### Inside Yoken
+Type `/` to see commands, and press Tab to complete one.
 
-Every decision is recorded in the session log.
+| | |
+|---|---|
+| `/help` | commands and shortcuts |
+| `/context` · `ctrl+o` | what the model sees right now |
+| `/cost` | token usage |
+| `/clear` | fresh conversation |
+| `/session` | where this session is logged |
+| `/exit` · `ctrl+c` | quit |
 
-## Commands
-- `/context` or `Ctrl+O`: toggle the context panel (what the model sees)
-- `/clear`: empty the conversation context
-- `/cost`: show total token usage
-- `/exit`: quit
-- `yoken replay <file.jsonl>`: replay a saved session (logs are in `~/.yoken/sessions/`)
+### Approvals
+`write`, `edit` and `bash` ask before running and show the exact command or diff: **y** allow · **n** deny · **a** always allow that tool. If you deny, the model is told and can change course. `--yolo` skips prompts.
 
-## Code map (read in this order)
+### Sessions
+Every message, request and approval is saved to `~/.yoken/sessions/*.jsonl`. Replay with `yoken replay <file>`.
+
+## Hack on it
+```bash
+git clone https://github.com/engineeredbyangelo/yoken && cd yoken
+npm install
+npm run dev -- -p demo
+```
+
+Code map (read in this order):
 1. `src/types.ts`: what an agent is (messages + tools)
 2. `src/agent.ts`: the agent loop
 3. `src/tools/index.ts`: read / write / edit / bash
 4. `src/permissions.ts`: approval policies
-5. `src/providers/`: translating to each model API
-6. `src/cli.tsx` + `src/ui/App.tsx`: the Ink terminal UI
+5. `src/providers/`: one adapter per model API
+6. `src/config.ts` · `src/commands.ts`: CLI flags and slash commands
+7. `src/ui/`: Ink components (`App.tsx` wires them together)
 
 ## License
 MIT

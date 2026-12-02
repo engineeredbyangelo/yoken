@@ -1,5 +1,6 @@
 import { Box, Text, useInput } from "ink";
 import type { Decision, ToolCall } from "../types.js";
+import { theme } from "./theme.js";
 
 const KEYS: Record<string, Decision> = { y: "allow", n: "deny", a: "always" };
 const PREVIEW_LINES = 12;
@@ -13,14 +14,16 @@ export function ApprovalPrompt({ call, onDecide }: { call: ToolCall; onDecide: (
   });
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="magenta" paddingX={1}>
-      <Text color="magenta" bold>
-        Allow <Text color="yellow">{call.name}</Text>?
+    <Box flexDirection="column" borderStyle="round" borderColor={theme.approval} paddingX={1} marginTop={1}>
+      <Text color={theme.approval} bold>
+        Allow <Text color={theme.tool}>{call.name}</Text>?
       </Text>
       <Preview call={call} />
-      <Text>
-        <Text color="green" bold>[y]</Text> allow  <Text color="red" bold>[n]</Text> deny  <Text color="cyan" bold>[a]</Text> always allow {call.name} this session
-      </Text>
+      <Box marginTop={1}>
+        <Text>
+          <Text color={theme.user} bold>y</Text> allow   <Text color={theme.error} bold>n</Text> deny   <Text color={theme.accent} bold>a</Text> always allow {call.name}   <Text color={theme.muted}>esc deny</Text>
+        </Text>
+      </Box>
     </Box>
   );
 }
