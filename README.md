@@ -51,7 +51,7 @@ Type `/` to see commands, and press Tab to complete one.
 `write`, `edit` and `bash` ask before running and show the exact command or diff: **y** allow · **n** deny · **a** always allow that tool. If you deny, the model is told and can change course. `--yolo` skips prompts.
 
 ### Sessions
-Every message, request and approval is saved to `~/.yoken/sessions/*.jsonl`. Replay with `yoken replay <file>`.
+Every message, request and approval is saved to `~/.yoken/sessions/*.jsonl`. Each message is stored once; request entries hold everything else (model, system prompt, tools) plus a message count. Replay with `yoken replay <file>`.
 
 ## Hack on it
 ```bash

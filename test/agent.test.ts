@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { Agent } from "../src/agent.js";
 import { allowAll, rememberAlways } from "../src/permissions.js";
-import type { Approver, Decision } from "../src/types.js";
+import type { Approver, Decision, Message } from "../src/types.js";
 import { fakeTool, memoryLog, scriptedProvider } from "./helpers.js";
 
 function setup(turns: Parameters<typeof scriptedProvider>[0], approve: Approver = allowAll) {
@@ -30,6 +30,29 @@ describe("Agent loop", () => {
     assert.equal(read.calls.length, 1);
     assert.equal(seen.length, 2);
     assert.equal(seen[1].at(-1)?.role, "tool", "second request should include the tool result");
+  });
+
+  it("logs each message once and requests without the repeated history", async () => {
+    const { log, events } = memoryLog();
+    const provider = {
+      name: "p",
+      model: "m",
+      complete: async (system: string, messages: Message[]) => ({
+        message: { role: "assistant" as const, content: "hi" },
+        usage: { inputTokens: 1, outputTokens: 1 },
+        rawRequest: { model: "m", system, messages: [...messages], max_tokens: 10 },
+      }),
+    };
+    const agent = new Agent({ provider, tools: [], system: "sys", log, approve: allowAll });
+    await agent.send("one");
+    await agent.send("two");
+
+    const requests = events.filter((e) => e.type === "request").map((e) => e.data);
+    assert.deepEqual(requests, [
+      { model: "m", system: "sys", max_tokens: 10, messageCount: 1 },
+      { model: "m", system: "sys", max_tokens: 10, messageCount: 3 },
+    ]);
+    assert.equal(events.filter((e) => e.type === "message").length, 4);
   });
 
   it("totals token usage across turns", async () => {

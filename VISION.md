@@ -24,7 +24,7 @@ A transparent, hackable, open-source CLI coding agent that shows you exactly how
 1. **Agent loop:** chat → model → tool calls → results → repeat. ✅
 2. **Core tools:** read, write, edit, bash, with approval prompts for anything that changes your system. ✅
 3. **Provider layer:** one interface with adapters for Anthropic, OpenAI-compatible APIs (incl. OpenRouter, Ollama) and an offline demo. ✅
-4. **Context inspector:** `/context` (ctrl+o) summarizes what the model will see next: system prompt, tools and recent messages. The exact raw requests are in the session log. ✅
+4. **Context inspector:** `/context` (ctrl+o) summarizes what the model will see next: system prompt, tools and recent messages. Every message, request and approval is in the session log. ✅
 5. **Session log + replay:** each session is saved as JSONL in `~/.yoken/sessions/`; `yoken replay <file>` prints it back. ✅
 6. **Token meter:** totals in the status bar and via `/cost`. ✅ Dollar costs are not shown yet.
 

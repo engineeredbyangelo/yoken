@@ -51,7 +51,7 @@ export class Agent {
 
     for (let step = 0; step < MAX_STEPS; step++) {
       const res = await this.provider.complete(this.system, this.messages, this.tools, ev.onDelta);
-      this.log.write("request", res.rawRequest);
+      this.log.write("request", withoutMessages(res.rawRequest));
 
       this.total.inputTokens += res.usage.inputTokens;
       this.total.outputTokens += res.usage.outputTokens;
@@ -96,4 +96,15 @@ export class Agent {
     this.messages.push(m);
     this.log.write("message", m);
   }
+}
+
+/**
+ * Messages are logged once each as "message" events, so a request entry keeps
+ * everything else (model, system, tools, settings) plus a count. Logging the
+ * full history on every step would make the log grow quadratically.
+ */
+function withoutMessages(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object" || !Array.isArray((raw as { messages?: unknown }).messages)) return raw;
+  const { messages, ...rest } = raw as { messages: unknown[] };
+  return { ...rest, messageCount: messages.length };
 }

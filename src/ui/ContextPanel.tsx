@@ -22,7 +22,7 @@ export function ContextPanel({ agent }: { agent: Agent }) {
           {"  "}{m.role.padEnd(9)} {preview(m)}
         </Text>
       ))}
-      <Text color={theme.muted} dimColor>* asks before running  ·  full raw requests are in /session  ·  ctrl+o to close</Text>
+      <Text color={theme.muted} dimColor>* asks before running  ·  every message and request is logged (/session)  ·  ctrl+o to close</Text>
     </Box>
   );
 }
