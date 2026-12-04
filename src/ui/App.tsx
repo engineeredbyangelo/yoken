@@ -72,7 +72,7 @@ export function App({ createAgent, welcome }: AppProps) {
         },
         onToolCall: (name, args) => {
           setStreaming("");
-          add({ kind: "tool", name, summary: summarizeArgs(name, args as Record<string, unknown>) });
+          add({ kind: "tool", name, summary: summarizeArgs(name, args) });
         },
         onToolResult: (_, r) => add({ kind: "result", text: r }),
       });

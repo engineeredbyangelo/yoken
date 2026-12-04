@@ -28,6 +28,18 @@ describe("core tools", () => {
     assert.equal(readFileSync(file("e.txt"), "utf8"), "one 2 three");
   });
 
+  it("edit inserts newText literally, even with $ patterns", async () => {
+    await tool("write").run({ path: file("p.js"), content: "const a = 1;" });
+    await tool("edit").run({ path: file("p.js"), oldText: "1", newText: "'$&$$$`$'99'" });
+    assert.equal(readFileSync(file("p.js"), "utf8"), "const a = '$&$$$`$'99';");
+  });
+
+  it("edit rejects an empty oldText", async () => {
+    await tool("write").run({ path: file("ab.txt"), content: "ab" });
+    assert.match(await tool("edit").run({ path: file("ab.txt"), oldText: "", newText: "Z" }), /must not be empty/);
+    assert.equal(readFileSync(file("ab.txt"), "utf8"), "ab");
+  });
+
   it("edit refuses zero or multiple matches and leaves the file alone", async () => {
     await tool("write").run({ path: file("d.txt"), content: "x x" });
     assert.match(await tool("edit").run({ path: file("d.txt"), oldText: "x", newText: "y" }), /matched 2 times/);

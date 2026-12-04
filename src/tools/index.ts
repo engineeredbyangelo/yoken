@@ -41,10 +41,13 @@ export const coreTools: ToolDef[] = [
       required: ["path", "oldText", "newText"],
     },
     run: async ({ path, oldText, newText }) => {
+      const find = String(oldText);
+      if (!find) return "Error: oldText must not be empty";
       const src = await readFile(String(path), "utf8");
-      const count = src.split(String(oldText)).length - 1;
+      const count = src.split(find).length - 1;
       if (count !== 1) return `Error: oldText matched ${count} times (must be exactly 1)`;
-      await writeFile(String(path), src.replace(String(oldText), String(newText)));
+      // A function replacement is inserted literally; a string would expand patterns like "$&".
+      await writeFile(String(path), src.replace(find, () => String(newText)));
       return `Edited ${path}`;
     },
   },

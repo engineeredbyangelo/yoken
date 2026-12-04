@@ -38,6 +38,13 @@ describe("Agent loop", () => {
     assert.deepEqual(agent.total, { inputTokens: 20, outputTokens: 10 });
   });
 
+  it("errors instead of stopping silently when the step limit is hit", async () => {
+    const endless = Array.from({ length: 60 }, () => [{ name: "read" }]);
+    const { agent, read } = setup(endless);
+    await assert.rejects(agent.send("go"), /Stopped after 50 steps/);
+    assert.equal(read.calls.length, 50);
+  });
+
   it("reports unknown tools and tool errors to the model instead of crashing", async () => {
     const boom = fakeTool("boom", false, async () => {
       throw new Error("disk full");

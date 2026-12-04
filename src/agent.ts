@@ -15,7 +15,7 @@ export interface AgentEvents {
   onDelta?(text: string): void;
   /** Fires once with the complete text of an assistant turn. */
   onText?(text: string): void;
-  onToolCall?(name: string, args: unknown): void;
+  onToolCall?(name: string, args: ToolCall["args"]): void;
   onToolResult?(name: string, result: string): void;
   onUsage?(turn: Usage, total: Usage): void;
 }
@@ -34,7 +34,6 @@ export class Agent {
   readonly system: string;
   messages: Message[] = [];
   total: Usage = { inputTokens: 0, outputTokens: 0 };
-  lastRequest: unknown = null;
 
   private readonly log: SessionLog;
   private readonly approve: Approver;
@@ -52,7 +51,6 @@ export class Agent {
 
     for (let step = 0; step < MAX_STEPS; step++) {
       const res = await this.provider.complete(this.system, this.messages, this.tools, ev.onDelta);
-      this.lastRequest = res.rawRequest;
       this.log.write("request", res.rawRequest);
 
       this.total.inputTokens += res.usage.inputTokens;
@@ -70,6 +68,8 @@ export class Agent {
         this.push({ role: "tool", content: result, toolCallId: call.id });
       }
     }
+    // Never stop silently: the UI shows this, and the user can say "continue".
+    throw new Error(`Stopped after ${MAX_STEPS} steps without a final answer. Send a message to continue.`);
   }
 
   /** Looks up the tool, asks for approval if needed, runs it. Always returns a string for the model. */
