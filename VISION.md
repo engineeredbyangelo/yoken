@@ -20,13 +20,13 @@ A transparent, hackable, open-source CLI coding agent that shows you exactly how
 4. **Docs teach concepts.** Each module explains the agent pattern it implements.
 5. **Local-first.** Sessions are stored as plain files you own.
 
-## MVP scope
-1. **Agent loop:** chat → model → tool calls → results → repeat.
-2. **Core tools:** read, write, edit, bash.
-3. **Provider layer:** one interface with 2–3 adapters (e.g. Anthropic, OpenAI-compatible, Ollama).
-4. **Context inspector:** `/context` shows the exact payload for the current turn (system prompt, messages, tools, token counts).
-5. **Session log + replay:** each session is saved as JSONL. `harness replay <file>` steps through it turn by turn.
-6. **Cost/token meter:** a live display for each turn and the whole session.
+## MVP scope (shipped in v0.2)
+1. **Agent loop:** chat → model → tool calls → results → repeat. ✅
+2. **Core tools:** read, write, edit, bash, with approval prompts for anything that changes your system. ✅
+3. **Provider layer:** one interface with adapters for Anthropic, OpenAI-compatible APIs (incl. OpenRouter, Ollama) and an offline demo. ✅
+4. **Context inspector:** `/context` (ctrl+o) summarizes what the model will see next: system prompt, tools and recent messages. The exact raw requests are in the session log. ✅
+5. **Session log + replay:** each session is saved as JSONL in `~/.yoken/sessions/`; `yoken replay <file>` prints it back. ✅
+6. **Token meter:** totals in the status bar and via `/cost`. ✅ Dollar costs are not shown yet.
 
 ## Post-MVP ideas
 - Session diff (compare two runs of the same task)
@@ -36,8 +36,13 @@ A transparent, hackable, open-source CLI coding agent that shows you exactly how
 - Eval harness for personal benchmarks
 - Shareable session exports
 
-## Open questions
+## Decisions
+- Language: TypeScript
+- Terminal UI: Ink (React for the terminal)
+- License: MIT
+- Distribution: prebuilt package on GitHub Releases, installed with `install.sh`
 
-- ~~Language~~ → TypeScript
-- TUI library choice
-- ~~License~~ → MIT
+## Open questions
+- Dollar costs: per-model pricing table, or leave to providers?
+- Publish to npm as `yoken`?
+- Step-through replay (turn by turn, with the context at each step)

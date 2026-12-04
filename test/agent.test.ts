@@ -57,6 +57,15 @@ describe("Agent loop", () => {
 });
 
 describe("Approvals", () => {
+  it("does not run or ask about a call with invalid JSON args, and tells the model", async () => {
+    const asked: string[] = [];
+    const { agent, bash } = setup([[{ name: "bash", invalidArgs: "Unexpected end of JSON input" }], []], async (c) => (asked.push(c.name), "allow"));
+    await agent.send("go");
+    assert.equal(bash.calls.length, 0);
+    assert.deepEqual(asked, []);
+    assert.match(toolResults(agent)[0], /invalid JSON arguments for bash.*Call the tool again/);
+  });
+
   it("never asks for safe tools", async () => {
     const asked: string[] = [];
     const { agent, read } = setup([[{ name: "read" }], []], async (c) => (asked.push(c.name), "allow"));

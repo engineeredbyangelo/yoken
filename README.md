@@ -68,8 +68,8 @@ Code map (read in this order):
 2. `src/agent.ts`: the agent loop
 3. `src/tools/index.ts`: read / write / edit / bash
 4. `src/permissions.ts`: approval policies
-5. `src/providers/`: one adapter per model API
-6. `src/config.ts` · `src/commands.ts`: CLI flags and slash commands
+5. `src/providers/`: one adapter per model API (`toolArgs.ts` handles broken tool-call JSON)
+6. `src/config.ts` · `src/commands.ts` · `src/replay.ts`: CLI flags, slash commands, session replay
 7. `src/ui/`: Ink components (`App.tsx` wires them together)
 
 ## License

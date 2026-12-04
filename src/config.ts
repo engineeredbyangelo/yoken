@@ -52,9 +52,12 @@ export function parseArgs(argv: string[], env: NodeJS.ProcessEnv): ParsedArgs {
     if (a === "-h" || a === "--help") return { kind: "help" };
     if (a === "-v" || a === "--version") return { kind: "version" };
     if (a === "--yolo") yolo = true;
-    else if (a === "-p" || a === "--provider") provider = argv[++i];
-    else if (a === "-m" || a === "--model") model = argv[++i];
-    else if (a.startsWith("-")) return { kind: "error", message: `Unknown option ${a}. Try yoken --help` };
+    else if (a === "-p" || a === "--provider" || a === "-m" || a === "--model") {
+      const value = argv[++i];
+      if (!value || value.startsWith("-")) return { kind: "error", message: `${a} needs a value. Try yoken --help` };
+      if (a === "-p" || a === "--provider") provider = value;
+      else model = value;
+    } else if (a.startsWith("-")) return { kind: "error", message: `Unknown option ${a}. Try yoken --help` };
     else positional.push(a);
   }
 

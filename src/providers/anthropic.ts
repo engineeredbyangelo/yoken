@@ -1,5 +1,6 @@
 import type { Message, ModelResponse, Provider, ToolCall } from "../types.js";
 import { sse } from "./sse.js";
+import { parseToolArgs } from "./toolArgs.js";
 
 /** Anthropic Messages API adapter. Uses plain fetch so nothing is hidden. */
 export function anthropic(model: string, apiKey: string): Provider {
@@ -38,11 +39,7 @@ export function anthropic(model: string, apiKey: string): Provider {
         } else if (ev.type === "message_delta") usage.outputTokens = ev.usage?.output_tokens ?? usage.outputTokens;
         else if (ev.type === "error") throw new Error(`Anthropic stream error: ${JSON.stringify(ev.error)}`);
       }
-      const toolCalls: ToolCall[] = Object.values(blocks).map((b) => ({
-        id: b.id,
-        name: b.name,
-        args: b.json ? JSON.parse(b.json) : {},
-      }));
+      const toolCalls: ToolCall[] = Object.values(blocks).map((b) => ({ id: b.id, name: b.name, ...parseToolArgs(b.json) }));
       return {
         message: { role: "assistant", content: text, toolCalls },
         usage,

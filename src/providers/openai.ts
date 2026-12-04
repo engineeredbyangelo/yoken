@@ -1,5 +1,6 @@
 import type { Message, ModelResponse, Provider, ToolCall } from "../types.js";
 import { sse } from "./sse.js";
+import { parseToolArgs } from "./toolArgs.js";
 
 /**
  * OpenAI-compatible Chat Completions adapter.
@@ -52,7 +53,7 @@ export function openaiCompatible(model: string, apiKey: string, baseUrl: string,
       const toolCalls: ToolCall[] = Object.values(calls).map((c, i) => ({
         id: c.id || `call_${i}`,
         name: c.name,
-        args: c.args ? JSON.parse(c.args) : {},
+        ...parseToolArgs(c.args),
       }));
       return {
         message: { role: "assistant", content: text, toolCalls },

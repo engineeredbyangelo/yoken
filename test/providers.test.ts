@@ -71,6 +71,16 @@ describe("OpenAI-compatible provider", () => {
     assert.equal(m.requests[0].body.messages[0].role, "system");
   });
 
+  it("keeps going when the model sends broken tool-call JSON", async () => {
+    restore = mockSSE([
+      { choices: [{ delta: { tool_calls: [{ index: 0, id: "c1", function: { name: "bash", arguments: '{"command": "ls' } }] } }] },
+    ]).restore;
+    const res = await openaiCompatible("m", "k", "http://x").complete("s", user, []);
+    const [call] = res.message.toolCalls!;
+    assert.deepEqual(call.args, {});
+    assert.match(call.invalidArgs!, /Received: \{"command": "ls/);
+  });
+
   it("throws on HTTP errors", async () => {
     restore = mockSSE([], { status: 500 }).restore;
     await assert.rejects(openaiCompatible("m", "k", "http://x").complete("s", user, []), /openai 500/);

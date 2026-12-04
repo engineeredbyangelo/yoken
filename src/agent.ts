@@ -76,6 +76,7 @@ export class Agent {
   private async runTool(call: ToolCall): Promise<string> {
     const tool = this.tools.find((t) => t.name === call.name);
     if (!tool) return `Error: unknown tool ${call.name}`;
+    if (call.invalidArgs) return `Error: invalid JSON arguments for ${call.name} (${call.invalidArgs}). Call the tool again with valid JSON.`;
 
     if (tool.requiresApproval) {
       const decision = await this.approve(call);

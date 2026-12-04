@@ -43,7 +43,7 @@ describe("parseArgs", () => {
   });
 
   it("returns readable errors for bad input", () => {
-    for (const argv of [["-p", "nope"], ["--bogus"], ["replay"], ["dance"]]) {
+    for (const argv of [["-p", "nope"], ["--bogus"], ["replay"], ["dance"], ["-p"], ["-m"], ["-p", "--yolo"]]) {
       const r = parseArgs(argv, {});
       assert.equal(r.kind, "error", `expected error for ${argv.join(" ")}`);
     }

@@ -13,7 +13,9 @@ import type { WelcomeInfo } from "./Welcome.js";
 
 /** A tool call waiting on the user, plus the function that unblocks the agent. */
 type Pending = { call: ToolCall; resolve: (d: Decision) => void };
-type NewEntry = Entry extends infer E ? (E extends Entry ? Omit<E, "id"> : never) : never;
+/** Omit applied to each member of a union separately (plain Omit would merge them). */
+type WithoutId<T> = T extends unknown ? Omit<T, "id"> : never;
+type NewEntry = WithoutId<Entry>;
 
 interface AppProps {
   /** Builds the agent once, given a way to ask the human for approval. */
@@ -35,7 +37,7 @@ export function App({ createAgent, welcome }: AppProps) {
   const [streaming, setStreaming] = useState("");
   const [showContext, setShowContext] = useState(false);
 
-  const add = (e: NewEntry) => setEntries((xs) => [...xs, { ...e, id: nextId++ } as Entry]);
+  const add = (e: NewEntry) => setEntries((xs) => [...xs, { ...e, id: nextId++ }]);
   const print = (text: string) => add({ kind: "info", text });
 
   useInput((ch, key) => {

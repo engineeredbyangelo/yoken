@@ -10,6 +10,8 @@ export interface ToolCall {
   id: string;
   name: string;
   args: Record<string, unknown>;
+  /** Set when the model sent arguments that aren't valid JSON. The tool is not run. */
+  invalidArgs?: string;
 }
 
 export interface Message {
