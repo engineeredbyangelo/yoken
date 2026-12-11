@@ -1,7 +1,9 @@
 import { Box, Static, Text, useApp, useInput } from "ink";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Agent } from "../agent.js";
 import { findCommand } from "../commands.js";
+import { previewChange, type FilePreview } from "../diff.js";
+import { CancelledError } from "../providers/stream.js";
 import type { Approver, Decision, ToolCall } from "../types.js";
 import { ApprovalPrompt } from "./ApprovalPrompt.js";
 import { ContextPanel } from "./ContextPanel.js";
@@ -36,19 +38,29 @@ export function App({ createAgent, welcome }: AppProps) {
   const [busy, setBusy] = useState(false);
   const [streaming, setStreaming] = useState("");
   const [showContext, setShowContext] = useState(false);
+  /**
+   * The file change the current write/edit call is about to make. Captured before the tool
+   * runs (the diff needs the old content) and shown once it succeeds, so every change stays
+   * in the transcript, auto-approved ones included.
+   */
+  const change = useRef<{ tool: string; path: string; preview: FilePreview } | null>(null);
+  /** Aborts the running turn; set while the agent is busy. */
+  const [turn, setTurn] = useState<AbortController | null>(null);
 
   const add = (e: NewEntry) => setEntries((xs) => [...xs, { ...e, id: nextId++ }]);
   const print = (text: string) => add({ kind: "info", text });
 
   useInput((ch, key) => {
     if (key.ctrl && ch === "o") setShowContext((v) => !v);
+    // Esc cancels the running turn. While an approval is open, Esc means "deny" instead.
+    if (key.escape && turn && !pending) turn.abort();
   });
 
   function decide(d: Decision) {
     if (!pending) return;
     pending.resolve(d);
     setPending(null);
-    if (d === "deny") add({ kind: "error", text: `denied ${pending.call.name}` });
+    if (d === "deny") add({ kind: "error", text: `denied ${pending.call.name}. Turn ended: tell the model what to do instead.` });
     if (d === "always") print(`${glyph.info} ${pending.call.name} auto-approved for this session`);
   }
 
@@ -65,6 +77,8 @@ export function App({ createAgent, welcome }: AppProps) {
 
     add({ kind: "user", text });
     setBusy(true);
+    const controller = new AbortController();
+    setTurn(controller);
     try {
       await agent.send(text, {
         onDelta: (d) => setStreaming((s) => s + d),
@@ -75,14 +89,23 @@ export function App({ createAgent, welcome }: AppProps) {
         onToolCall: (name, args) => {
           setStreaming("");
           add({ kind: "tool", name, summary: summarizeArgs(name, args) });
+          const preview = previewChange(name, args);
+          change.current = preview && { tool: name, path: String(args.path), preview };
         },
-        onToolResult: (_, r) => add({ kind: "result", text: r }),
-      });
+        onToolResult: (_, r) => {
+          // Only a change that happened: not after a denial, a skip or a tool error.
+          if (change.current && /^(Wrote|Edited) /.test(r)) add({ kind: "change", ...change.current });
+          change.current = null;
+          add({ kind: "result", text: r });
+        },
+      }, controller.signal);
     } catch (e: any) {
-      add({ kind: "error", text: e.message });
+      if (e instanceof CancelledError) print(`${glyph.info} Cancelled. Send a message to continue.`);
+      else add({ kind: "error", text: e.message });
     } finally {
       setStreaming("");
       setBusy(false);
+      setTurn(null);
     }
   }
 

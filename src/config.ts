@@ -3,7 +3,7 @@
  * Pure function of (argv, env) so it is easy to test.
  */
 
-export const PROVIDERS = ["anthropic", "openai", "ollama", "demo"] as const;
+export const PROVIDERS = ["anthropic", "openai", "openrouter", "ollama", "demo"] as const;
 export type ProviderName = (typeof PROVIDERS)[number];
 
 export interface Config {
@@ -29,16 +29,17 @@ Usage
 
 Options
   -p, --provider <name>   ${PROVIDERS.join(" | ")}
-  -m, --model <id>        model id (e.g. claude-sonnet-4-5, gpt-4o, qwen2.5-coder)
+  -m, --model <id>        model id (e.g. claude-sonnet-4-5, gpt-4o, anthropic/claude-sonnet-4.5, qwen2.5-coder)
       --yolo              run tools without asking for approval
   -h, --help              show this help
   -v, --version           show version
 
 Environment
-  ANTHROPIC_API_KEY, OPENAI_API_KEY, OPENAI_BASE_URL, OLLAMA_BASE_URL
+  ANTHROPIC_API_KEY, OPENAI_API_KEY, OPENAI_BASE_URL, OPENROUTER_API_KEY, OLLAMA_BASE_URL
   YOKEN_PROVIDER, YOKEN_MODEL   (same as --provider / --model)
 
-With no provider set, Yoken picks Anthropic or OpenAI if a key is present,
+With no provider set, Yoken picks Anthropic, OpenAI or OpenRouter (in that order)
+if a key is present,
 otherwise starts the offline demo.`;
 
 export function parseArgs(argv: string[], env: NodeJS.ProcessEnv): ParsedArgs {
@@ -72,7 +73,13 @@ export function parseArgs(argv: string[], env: NodeJS.ProcessEnv): ParsedArgs {
     return { kind: "error", message: `Unknown provider "${provider}". Choose one of: ${PROVIDERS.join(", ")}` };
   }
 
-  const detected: ProviderName | undefined = env.ANTHROPIC_API_KEY ? "anthropic" : env.OPENAI_API_KEY ? "openai" : undefined;
+  const detected: ProviderName | undefined = env.ANTHROPIC_API_KEY
+    ? "anthropic"
+    : env.OPENAI_API_KEY
+      ? "openai"
+      : env.OPENROUTER_API_KEY
+        ? "openrouter"
+        : undefined;
   const resolved = (provider as ProviderName | undefined) ?? detected ?? "demo";
   return { kind: "run", config: { provider: resolved, model, yolo, fellBackToDemo: !provider && !detected } };
 }

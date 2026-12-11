@@ -13,9 +13,12 @@ describe("parseArgs", () => {
     assert.deepEqual(run([]), { provider: "demo", model: undefined, yolo: false, fellBackToDemo: true });
   });
 
-  it("detects Anthropic, then OpenAI, from API keys", () => {
+  it("detects Anthropic, then OpenAI, then OpenRouter, from API keys", () => {
     assert.equal(run([], { ANTHROPIC_API_KEY: "k", OPENAI_API_KEY: "k" }).provider, "anthropic");
-    assert.equal(run([], { OPENAI_API_KEY: "k" }).provider, "openai");
+    assert.equal(run([], { OPENAI_API_KEY: "k", OPENROUTER_API_KEY: "k" }).provider, "openai");
+    const c = run([], { OPENROUTER_API_KEY: "k" });
+    assert.equal(c.provider, "openrouter");
+    assert.equal(c.fellBackToDemo, false);
   });
 
   it("lets --provider override env and key detection", () => {

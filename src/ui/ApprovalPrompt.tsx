@@ -1,9 +1,10 @@
 import { Box, Text, useInput } from "ink";
+import { previewChange } from "../diff.js";
 import type { Decision, ToolCall } from "../types.js";
+import { DiffView } from "./DiffView.js";
 import { theme } from "./theme.js";
 
 const KEYS: Record<string, Decision> = { y: "allow", n: "deny", a: "always" };
-const PREVIEW_LINES = 12;
 
 /** Shows exactly what a tool is about to do and waits for y / n / a. */
 export function ApprovalPrompt({ call, onDecide }: { call: ToolCall; onDecide: (d: Decision) => void }) {
@@ -35,29 +36,10 @@ function Preview({ call }: { call: ToolCall }) {
     case "bash":
       return <Text color="white">$ {a.command}</Text>;
     case "write":
-      return (
-        <Box flexDirection="column">
-          <Text dimColor>write → {a.path}</Text>
-          <Text>{clip(a.content)}</Text>
-        </Box>
-      );
     case "edit":
-      return (
-        <Box flexDirection="column">
-          <Text dimColor>edit → {a.path}</Text>
-          <Text color="red">{prefix(clip(a.oldText), "- ")}</Text>
-          <Text color="green">{prefix(clip(a.newText), "+ ")}</Text>
-        </Box>
-      );
+      // Show what changes on disk as a diff, not just the arguments the model sent.
+      return <DiffView tool={call.name} path={String(a.path)} preview={previewChange(call.name, a)!} />;
     default:
       return <Text dimColor>{JSON.stringify(call.args, null, 2)}</Text>;
   }
 }
-
-function clip(s = ""): string {
-  const lines = s.split("\n");
-  if (lines.length <= PREVIEW_LINES) return s;
-  return [...lines.slice(0, PREVIEW_LINES), `… (${lines.length - PREVIEW_LINES} more lines)`].join("\n");
-}
-
-const prefix = (s: string, p: string) => s.split("\n").map((l) => p + l).join("\n");

@@ -1,4 +1,5 @@
 import type { Message, ModelResponse, Provider } from "../types.js";
+import { CancelledError } from "./stream.js";
 
 /**
  * A scripted, offline "model" for trying Yoken without an API key.
@@ -10,7 +11,7 @@ export function demo(): Provider {
   return {
     name: "demo",
     model: "scripted",
-    async complete(system, messages, tools, onDelta): Promise<ModelResponse> {
+    async complete(system, messages, tools, onDelta, signal): Promise<ModelResponse> {
       const last = messages[messages.length - 1];
       const afterTool = last?.role === "tool";
 
@@ -20,6 +21,7 @@ export function demo(): Provider {
 
       for (const word of text.split(/(?<= )/)) {
         await sleep(35);
+        if (signal?.aborted) throw new CancelledError();
         onDelta?.(word);
       }
 

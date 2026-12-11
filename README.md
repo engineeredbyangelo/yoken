@@ -29,11 +29,12 @@ yoken --help
 | Provider | Needs |
 |---|---|
 | `anthropic` | `ANTHROPIC_API_KEY` |
-| `openai` | `OPENAI_API_KEY` (optional `OPENAI_BASE_URL` for OpenRouter etc.) |
+| `openai` | `OPENAI_API_KEY` (optional `OPENAI_BASE_URL` for other OpenAI-compatible servers) |
+| `openrouter` | `OPENROUTER_API_KEY` (default model `anthropic/claude-sonnet-4.5`; pick any with `-m`) |
 | `ollama` | a running Ollama (optional `OLLAMA_BASE_URL`) |
 | `demo` | nothing: scripted, offline |
 
-With no `--provider`, Yoken uses Anthropic or OpenAI if a key is set, otherwise the demo.
+With no `--provider`, Yoken uses Anthropic, OpenAI or OpenRouter (in that order) if a key is set, otherwise the demo.
 
 ### Inside Yoken
 Type `/` to see commands, and press Tab to complete one.

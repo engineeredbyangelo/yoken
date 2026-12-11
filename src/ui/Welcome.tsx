@@ -62,10 +62,12 @@ export function Welcome({ info }: { info: WelcomeInfo }) {
       {info.demoFallback && (
         <Box flexDirection="column" alignSelf="flex-start" borderStyle="round" borderColor={theme.tool} paddingX={1} marginTop={1}>
           <Text color={theme.tool} bold>Demo mode</Text>
-          <Text>No API key found. You're talking to a scripted, offline model.</Text>
+          <Text>No API key found (looked for ANTHROPIC_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY).</Text>
+          <Text>You're talking to a scripted, offline model.</Text>
           <Text>Try it out, then connect a real one:</Text>
           <Text color={theme.muted}>  export ANTHROPIC_API_KEY=…</Text>
           <Text color={theme.muted}>  export OPENAI_API_KEY=…</Text>
+          <Text color={theme.muted}>  export OPENROUTER_API_KEY=…</Text>
           <Text color={theme.muted}>  yoken -p ollama            (free, local)</Text>
         </Box>
       )}

@@ -1,4 +1,6 @@
 import { Box, Text } from "ink";
+import type { FilePreview } from "../diff.js";
+import { DiffView } from "./DiffView.js";
 import { glyph, theme } from "./theme.js";
 import { Welcome, type WelcomeInfo } from "./Welcome.js";
 
@@ -7,7 +9,8 @@ export type Entry =
   | { id: number; kind: "welcome"; info: WelcomeInfo }
   | { id: number; kind: "user" | "assistant" | "info" | "error"; text: string }
   | { id: number; kind: "tool"; name: string; summary: string }
-  | { id: number; kind: "result"; text: string };
+  | { id: number; kind: "result"; text: string }
+  | { id: number; kind: "change"; tool: string; path: string; preview: FilePreview };
 
 const RESULT_LINES = 4;
 
@@ -37,6 +40,12 @@ export function EntryView({ e }: { e: Entry }) {
       );
     case "result":
       return <ToolResult text={e.text} />;
+    case "change":
+      return (
+        <Box paddingLeft={2}>
+          <DiffView tool={e.tool} path={e.path} preview={e.preview} />
+        </Box>
+      );
     case "error":
       return <Text color={theme.error}>{glyph.error} {e.text}</Text>;
     case "info":

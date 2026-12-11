@@ -1,3 +1,4 @@
+import { CancelledError } from "./providers/stream.js";
 import type { Approver, Message, Provider, ToolCall, ToolDef, Usage } from "./types.js";
 import type { SessionLog } from "./session.js";
 
@@ -21,6 +22,12 @@ export interface AgentEvents {
 }
 
 const MAX_STEPS = 50;
+
+export const DENIED = "The user denied this action. Your turn has ended; wait for the user's next message.";
+export const CUT_OFF_REPLY =
+  "The model hit its output token limit before finishing. Reasoning models can use it all on thinking. " +
+  "Ask for less at once (e.g. \"write it in parts\"), or send \"continue\".";
+export const SKIPPED = "Not run: the user denied an earlier action in this turn.";
 
 /**
  * THE AGENT LOOP. This is the whole trick:
@@ -46,11 +53,16 @@ export class Agent {
     this.approve = opts.approve;
   }
 
-  async send(input: string, ev: AgentEvents = {}): Promise<void> {
+  /**
+   * Runs one user turn to completion. Ends early, without error, when the user denies
+   * a tool call: the model must not carry on (or retry) until the user says what to do.
+   * Aborting `signal` cancels it with a CancelledError.
+   */
+  async send(input: string, ev: AgentEvents = {}, signal?: AbortSignal): Promise<void> {
     this.push({ role: "user", content: input });
 
     for (let step = 0; step < MAX_STEPS; step++) {
-      const res = await this.provider.complete(this.system, this.messages, this.tools, ev.onDelta);
+      const res = await this.provider.complete(this.system, this.messages, this.tools, ev.onDelta, signal);
       this.log.write("request", withoutMessages(res.rawRequest));
 
       this.total.inputTokens += res.usage.inputTokens;
@@ -58,37 +70,51 @@ export class Agent {
       ev.onUsage?.(res.usage, this.total);
 
       this.push(res.message);
-      if (res.message.content) ev.onText?.(res.message.content);
-      if (!res.message.toolCalls?.length) return;
+      if (res.message.content.trim()) ev.onText?.(res.message.content);
+      if (!res.message.toolCalls?.length) {
+        // Never stop silently: a reply cut off at the output limit is not a final answer.
+        if (res.cutOff) throw new Error(CUT_OFF_REPLY);
+        return;
+      }
 
+      let denied = false;
       for (const call of res.message.toolCalls) {
+        // Every call still gets a result: the API rejects a history with unanswered calls.
+        if (denied || signal?.aborted) {
+          this.push({ role: "tool", content: denied ? SKIPPED : "Not run: cancelled by the user.", toolCallId: call.id });
+          continue;
+        }
         ev.onToolCall?.(call.name, call.args);
-        const result = await this.runTool(call);
+        const { result, wasDenied } = await this.runTool(call, signal);
+        denied = wasDenied;
         ev.onToolResult?.(call.name, result);
         this.push({ role: "tool", content: result, toolCallId: call.id });
       }
+      if (denied) return;
+      if (signal?.aborted) throw new CancelledError();
     }
     // Never stop silently: the UI shows this, and the user can say "continue".
     throw new Error(`Stopped after ${MAX_STEPS} steps without a final answer. Send a message to continue.`);
   }
 
   /** Looks up the tool, asks for approval if needed, runs it. Always returns a string for the model. */
-  private async runTool(call: ToolCall): Promise<string> {
+  private async runTool(call: ToolCall, signal?: AbortSignal): Promise<{ result: string; wasDenied: boolean }> {
+    const done = (result: string, wasDenied = false) => ({ result, wasDenied });
     const tool = this.tools.find((t) => t.name === call.name);
-    if (!tool) return `Error: unknown tool ${call.name}`;
-    if (call.invalidArgs) return `Error: invalid JSON arguments for ${call.name} (${call.invalidArgs}). Call the tool again with valid JSON.`;
+    if (!tool) return done(`Error: unknown tool ${call.name}`);
+    if (call.invalidArgs) return done(`Error: invalid JSON arguments for ${call.name} (${call.invalidArgs}). Call the tool again with valid JSON.`);
 
     if (tool.requiresApproval) {
       const decision = await this.approve(call);
       this.log.write("approval", { tool: call.name, args: call.args, decision });
-      // A denial is information, not a crash: the model reads it and can change course.
-      if (decision === "deny") return "The user denied this action. Ask them how to proceed or try a different approach.";
+      // A denial is information, not a crash: the model reads it once the user replies.
+      if (decision === "deny") return done(DENIED, true);
     }
 
     try {
-      return await tool.run(call.args);
+      return done(await tool.run(call.args, signal));
     } catch (e: any) {
-      return `Error: ${e.message}`;
+      return done(`Error: ${e.message}`);
     }
   }
 

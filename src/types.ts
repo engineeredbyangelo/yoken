@@ -28,7 +28,8 @@ export interface ToolDef {
   parameters: Record<string, unknown>;
   /** True if this tool can change your system (files, shell). The user is asked first. */
   requiresApproval: boolean;
-  run(args: Record<string, unknown>): Promise<string>;
+  /** `signal` aborts when the user cancels (Esc); long-running tools should stop on it. */
+  run(args: Record<string, unknown>, signal?: AbortSignal): Promise<string>;
 }
 
 /** How the user answered an approval prompt. */
@@ -47,16 +48,22 @@ export interface ModelResponse {
   usage: Usage;
   /** Exact JSON sent to the API — surfaced for transparency. */
   rawRequest: unknown;
+  /** The reply stopped at the output token limit (max_tokens) before the model finished. */
+  cutOff?: boolean;
 }
 
 export interface Provider {
   name: string;
   model: string;
-  /** Streams text through onDelta as it arrives, then resolves with the full response. */
+  /**
+   * Streams text through onDelta as it arrives, then resolves with the full response.
+   * Rejects if the stream breaks or ends early, and with CancelledError when `signal` aborts.
+   */
   complete(
     system: string,
     messages: Message[],
     tools: ToolDef[],
     onDelta?: (text: string) => void,
+    signal?: AbortSignal,
   ): Promise<ModelResponse>;
 }

@@ -28,7 +28,7 @@ export function InputBar({ busy, streaming, onSubmit }: Props) {
       <Box borderStyle="round" borderColor={busy ? theme.tool : theme.muted} paddingX={1}>
         {busy ? (
           <Text color={theme.tool}>
-            <Spinner type="dots" /> {streaming ? "writing" : "thinking"}…
+            <Spinner type="dots" /> {streaming ? "writing" : "thinking"}… <Text color={theme.muted}>esc to cancel</Text>
           </Text>
         ) : (
           <>
