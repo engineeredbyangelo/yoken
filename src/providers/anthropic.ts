@@ -32,7 +32,7 @@ export function anthropic(model: string, apiKey: string): Provider {
         else if (ev.type === "content_block_delta") {
           if (ev.delta.type === "text_delta") {
             text += ev.delta.text;
-            onDelta?.(ev.delta.text);
+            onDelta?.(ev.delta.text, "text");
           } else if (ev.delta.type === "input_json_delta") blocks[ev.index].json += ev.delta.partial_json;
         } else if (ev.type === "message_delta") {
           usage.outputTokens = ev.usage?.output_tokens ?? usage.outputTokens;

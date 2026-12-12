@@ -74,6 +74,42 @@ describe("Agent loop", () => {
     assert.equal(agent.messages.at(-1)?.role, "assistant", "the partial reply stays in the history");
   });
 
+  it("reports reasoning apart from the reply, and keeps it on the message", async () => {
+    const provider = {
+      name: "p",
+      model: "m",
+      complete: async (_s: string, _m: Message[], _t: unknown, onDelta?: (t: string, k: "text" | "reasoning") => void) => {
+        onDelta?.("hmm", "reasoning");
+        onDelta?.("Hi", "text");
+        return { message: { role: "assistant" as const, content: "Hi", reasoning: "hmm" }, usage: { inputTokens: 0, outputTokens: 0 }, rawRequest: {} };
+      },
+    };
+    const events: string[] = [];
+    const agent = new Agent({ provider, tools: [], system: "", log: memoryLog().log, approve: allowAll });
+    await agent.send("hi", {
+      onReasoningDelta: (t) => events.push(`thinking:${t}`),
+      onDelta: (t) => events.push(`delta:${t}`),
+      onReasoning: (t) => events.push(`reasoning:${t}`),
+      onText: (t) => events.push(`text:${t}`),
+    });
+    assert.deepEqual(events, ["thinking:hmm", "delta:Hi", "reasoning:hmm", "text:Hi"]);
+    assert.equal(agent.messages.at(-1)?.reasoning, "hmm");
+  });
+
+  it("lastReasoning returns only the latest turn's reasoning, step by step", () => {
+    const agent = new Agent({ provider: scriptedProvider([]).provider, tools: [], system: "", log: memoryLog().log, approve: allowAll });
+    assert.deepEqual(agent.lastReasoning(), []);
+    agent.messages = [
+      { role: "user", content: "one" },
+      { role: "assistant", content: "a", reasoning: "old turn" },
+      { role: "user", content: "two" },
+      { role: "assistant", content: "", reasoning: "step 1", toolCalls: [{ id: "x", name: "read", args: {} }] },
+      { role: "tool", content: "r", toolCallId: "x" },
+      { role: "assistant", content: "done", reasoning: "step 2" },
+    ];
+    assert.deepEqual(agent.lastReasoning(), ["step 1", "step 2"]);
+  });
+
   it("totals token usage across turns", async () => {
     const { agent } = setup([[{ name: "read" }], []]);
     await agent.send("go");

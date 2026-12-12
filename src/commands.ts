@@ -6,6 +6,7 @@ export interface CommandContext {
   logPath: string;
   print(text: string): void;
   toggleContext(): void;
+  showReasoning(): void;
   exit(): void;
 }
 
@@ -27,6 +28,8 @@ export const COMMANDS: Command[] = [
           "",
           "Shortcuts",
           "  ctrl+o     toggle context panel",
+          "  ctrl+t     read the model's full reasoning for the latest turn",
+          "  esc        cancel the running turn",
           "  ctrl+c     quit",
           "  y / n / a  answer an approval prompt (allow / deny / always)",
         ].join("\n"),
@@ -36,6 +39,11 @@ export const COMMANDS: Command[] = [
     name: "context",
     description: "show what the model sees (also ctrl+o)",
     run: ({ toggleContext }) => toggleContext(),
+  },
+  {
+    name: "reasoning",
+    description: "read the model's full reasoning for the latest turn (also ctrl+t)",
+    run: ({ showReasoning }) => showReasoning(),
   },
   {
     name: "cost",

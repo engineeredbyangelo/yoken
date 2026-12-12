@@ -37,6 +37,10 @@ export function App({ createAgent, welcome }: AppProps) {
   ]);
   const [busy, setBusy] = useState(false);
   const [streaming, setStreaming] = useState("");
+  /** The model's reasoning as it streams in; shown live, then collapsed into the transcript. */
+  const [thinking, setThinking] = useState("");
+  /** When the reasoning started, and when the answer began (thinking time = the gap). */
+  const thinkingTime = useRef<{ start: number; end?: number } | null>(null);
   const [showContext, setShowContext] = useState(false);
   /**
    * The file change the current write/edit call is about to make. Captured before the tool
@@ -50,8 +54,16 @@ export function App({ createAgent, welcome }: AppProps) {
   const add = (e: NewEntry) => setEntries((xs) => [...xs, { ...e, id: nextId++ }]);
   const print = (text: string) => add({ kind: "info", text });
 
+  /** "See more": prints the full reasoning of the latest turn into the transcript. */
+  function showReasoning() {
+    const steps = agent.lastReasoning();
+    if (!steps.length) return print(`${glyph.info} No reasoning for the latest turn. Not every model shares its thinking.`);
+    for (const text of steps) add({ kind: "reasoning", text, full: true });
+  }
+
   useInput((ch, key) => {
     if (key.ctrl && ch === "o") setShowContext((v) => !v);
+    if (key.ctrl && ch === "t") showReasoning();
     // Esc cancels the running turn. While an approval is open, Esc means "deny" instead.
     if (key.escape && turn && !pending) turn.abort();
   });
@@ -70,7 +82,7 @@ export function App({ createAgent, welcome }: AppProps) {
 
     if (text.startsWith("/")) {
       const cmd = findCommand(text);
-      if (cmd) cmd.run({ agent, logPath, print, exit, toggleContext: () => setShowContext((v) => !v) });
+      if (cmd) cmd.run({ agent, logPath, print, exit, showReasoning, toggleContext: () => setShowContext((v) => !v) });
       else add({ kind: "error", text: `Unknown command ${text}. Type /help` });
       return;
     }
@@ -81,7 +93,21 @@ export function App({ createAgent, welcome }: AppProps) {
     setTurn(controller);
     try {
       await agent.send(text, {
-        onDelta: (d) => setStreaming((s) => s + d),
+        onDelta: (d) => {
+          if (thinkingTime.current) thinkingTime.current.end ??= Date.now();
+          setStreaming((s) => s + d);
+        },
+        onReasoningDelta: (d) => {
+          thinkingTime.current ??= { start: Date.now() };
+          setThinking((s) => s + d);
+        },
+        onReasoning: (text) => {
+          const t = thinkingTime.current;
+          const seconds = t ? Math.round(((t.end ?? Date.now()) - t.start) / 1000) : undefined;
+          add({ kind: "reasoning", text, full: false, seconds });
+          thinkingTime.current = null;
+          setThinking("");
+        },
         onText: (t) => {
           setStreaming("");
           add({ kind: "assistant", text: t });
@@ -104,6 +130,8 @@ export function App({ createAgent, welcome }: AppProps) {
       else add({ kind: "error", text: e.message });
     } finally {
       setStreaming("");
+      setThinking("");
+      thinkingTime.current = null;
       setBusy(false);
       setTurn(null);
     }
@@ -112,6 +140,8 @@ export function App({ createAgent, welcome }: AppProps) {
   return (
     <Box flexDirection="column">
       <Static items={entries}>{(e) => <EntryView key={e.id} e={e} />}</Static>
+
+      {thinking && !streaming && <LiveThinking text={thinking} />}
 
       {streaming && (
         <Box marginTop={1}>
@@ -129,6 +159,23 @@ export function App({ createAgent, welcome }: AppProps) {
       )}
 
       <StatusBar agent={agent} />
+    </Box>
+  );
+}
+
+/** How much of the newest reasoning stays on screen while the model thinks (about three lines). */
+const LIVE_CHARS = 240;
+
+/** The tail of the reasoning as it streams in: enough to follow along, never a wall of text. */
+function LiveThinking({ text }: { text: string }) {
+  const flat = text.replace(/\s+/g, " ").trim();
+  const tail = flat.length > LIVE_CHARS ? `…${flat.slice(-LIVE_CHARS)}` : flat;
+  return (
+    <Box flexDirection="column" marginTop={1}>
+      <Text color={theme.muted}>{glyph.thinking} thinking</Text>
+      <Box paddingLeft={2}>
+        <Text color={theme.muted} dimColor>{tail}</Text>
+      </Box>
     </Box>
   );
 }

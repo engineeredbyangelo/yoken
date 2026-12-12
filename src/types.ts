@@ -18,6 +18,8 @@ export interface Message {
   role: Role;
   content: string;
   toolCalls?: ToolCall[]; // assistant only
+  /** What the model thought before answering (assistant only). Shown and logged, never sent back. */
+  reasoning?: string;
   toolCallId?: string; // tool only
 }
 
@@ -56,14 +58,15 @@ export interface Provider {
   name: string;
   model: string;
   /**
-   * Streams text through onDelta as it arrives, then resolves with the full response.
+   * Streams text through onDelta as it arrives (`kind` tells the reply apart from the model's
+   * reasoning), then resolves with the full response.
    * Rejects if the stream breaks or ends early, and with CancelledError when `signal` aborts.
    */
   complete(
     system: string,
     messages: Message[],
     tools: ToolDef[],
-    onDelta?: (text: string) => void,
+    onDelta?: (text: string, kind: "text" | "reasoning") => void,
     signal?: AbortSignal,
   ): Promise<ModelResponse>;
 }

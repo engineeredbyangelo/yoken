@@ -38,6 +38,7 @@ export function openaiCompatible(
 
       // Chunks carry text deltas and tool-call fragments keyed by index.
       let text = "";
+      let reasoning = "";
       let finished = false;
       let cutOff = false;
       const calls: Record<number, { id: string; name: string; args: string }> = {};
@@ -54,9 +55,14 @@ export function openaiCompatible(
         }
         const delta = chunk.choices?.[0]?.delta;
         if (!delta) continue;
+        const thought = reasoningOf(delta);
+        if (thought) {
+          reasoning += thought;
+          onDelta?.(thought, "reasoning");
+        }
         if (delta.content) {
           text += delta.content;
-          onDelta?.(delta.content);
+          onDelta?.(delta.content, "text");
         }
         for (const tc of delta.tool_calls ?? []) {
           const c = (calls[tc.index ?? 0] ??= { id: "", name: "", args: "" });
@@ -73,7 +79,7 @@ export function openaiCompatible(
         ...parseToolArgs(c.args, cutOff),
       }));
       return {
-        message: { role: "assistant", content: text, toolCalls },
+        message: { role: "assistant", content: text, toolCalls, ...(reasoning && { reasoning }) },
         usage,
         rawRequest: body,
         cutOff,
@@ -82,6 +88,19 @@ export function openaiCompatible(
   };
 }
 
+/**
+ * The reasoning text in a stream chunk. Servers name it differently: OpenRouter sends
+ * `reasoning` (and `reasoning_details`), DeepSeek, vLLM and others `reasoning_content`.
+ * Encrypted reasoning has no readable text and is skipped.
+ */
+function reasoningOf(delta: any): string {
+  if (typeof delta.reasoning === "string") return delta.reasoning;
+  if (typeof delta.reasoning_content === "string") return delta.reasoning_content;
+  if (!Array.isArray(delta.reasoning_details)) return "";
+  return delta.reasoning_details.map((d: any) => d.text ?? d.summary ?? "").join("");
+}
+
+/** Builds each message from its fields, so `reasoning` is never sent back. */
 function toOpenAI(m: Message) {
   if (m.role === "tool") return { role: "tool", tool_call_id: m.toolCallId, content: m.content };
   if (m.role === "assistant" && m.toolCalls?.length)

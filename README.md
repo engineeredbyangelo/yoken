@@ -36,6 +36,11 @@ yoken --help
 
 With no `--provider`, Yoken uses Anthropic, OpenAI or OpenRouter (in that order) if a key is set, otherwise the demo.
 
+**Local OpenAI-compatible servers** (LM Studio, vLLM, llama.cpp, …) usually need no key, but Yoken still expects one to be set. Any value works:
+```bash
+OPENAI_API_KEY=none OPENAI_BASE_URL=http://localhost:1234/v1 yoken -p openai -m <model-id>
+```
+
 ### Inside Yoken
 Type `/` to see commands, and press Tab to complete one.
 
@@ -43,13 +48,18 @@ Type `/` to see commands, and press Tab to complete one.
 |---|---|
 | `/help` | commands and shortcuts |
 | `/context` · `ctrl+o` | what the model sees right now |
+| `/reasoning` · `ctrl+t` | the model's full reasoning for the latest turn |
+| `esc` | cancel the running turn (including a running command) |
 | `/cost` | token usage |
 | `/clear` | fresh conversation |
 | `/session` | where this session is logged |
 | `/exit` · `ctrl+c` | quit |
 
 ### Approvals
-`write`, `edit` and `bash` ask before running and show the exact command or diff: **y** allow · **n** deny · **a** always allow that tool. If you deny, the model is told and can change course. `--yolo` skips prompts.
+`write`, `edit` and `bash` ask before running and show the exact command or diff: **y** allow · **n** deny · **a** always allow that tool. A deny ends the turn: the model waits for you to say what to do instead. `--yolo` skips prompts. Every file change is also shown as a diff in the transcript, auto-approved ones included.
+
+### Reasoning
+Reasoning models (DeepSeek, Qwen, GLM, local thinking models, …) think before they answer. While they do, Yoken shows the newest lines of that thinking live. Afterwards it folds into one line, `✻ Thought for 14s · 850 words · ctrl+t to read`; press **ctrl+t** (or type `/reasoning`) to read all of it. Reasoning is saved in the session log but never sent back to the model. It appears when the model shares it; not every model does.
 
 ### Sessions
 Every message, request and approval is saved to `~/.yoken/sessions/*.jsonl`. Each message is stored once; request entries hold everything else (model, system prompt, tools) plus a message count. Replay with `yoken replay <file>`.

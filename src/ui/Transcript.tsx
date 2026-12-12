@@ -10,6 +10,8 @@ export type Entry =
   | { id: number; kind: "user" | "assistant" | "info" | "error"; text: string }
   | { id: number; kind: "tool"; name: string; summary: string }
   | { id: number; kind: "result"; text: string }
+  /** `full`: the whole text (ctrl+t). Otherwise one collapsed line. */
+  | { id: number; kind: "reasoning"; text: string; seconds?: number; full: boolean }
   | { id: number; kind: "change"; tool: string; path: string; preview: FilePreview };
 
 const RESULT_LINES = 4;
@@ -40,6 +42,8 @@ export function EntryView({ e }: { e: Entry }) {
       );
     case "result":
       return <ToolResult text={e.text} />;
+    case "reasoning":
+      return <Reasoning e={e} />;
     case "change":
       return (
         <Box paddingLeft={2}>
@@ -51,6 +55,28 @@ export function EntryView({ e }: { e: Entry }) {
     case "info":
       return <Text color={theme.muted}>{e.text}</Text>;
   }
+}
+
+/** The model's reasoning: one collapsed line in the transcript, or the full text on request. */
+function Reasoning({ e }: { e: Extract<Entry, { kind: "reasoning" }> }) {
+  const words = e.text.trim().split(/\s+/).length;
+  const took = e.seconds !== undefined ? ` for ${e.seconds}s` : "";
+  if (!e.full)
+    return (
+      <Box marginTop={1}>
+        <Text color={theme.muted}>
+          {glyph.thinking} Thought{took} · {words.toLocaleString()} words · <Text bold>ctrl+t</Text> to read
+        </Text>
+      </Box>
+    );
+  return (
+    <Box flexDirection="column" marginTop={1}>
+      <Text color={theme.muted} bold>{glyph.thinking} Reasoning · {words.toLocaleString()} words</Text>
+      <Box paddingLeft={2}>
+        <Text color={theme.muted}>{e.text.trim()}</Text>
+      </Box>
+    </Box>
+  );
 }
 
 /** Collapses long tool output so the transcript stays readable. */

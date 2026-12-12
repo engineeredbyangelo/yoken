@@ -91,6 +91,40 @@ describe("OpenAI-compatible provider", () => {
     assert.equal(m.requests[0].body.messages[0].role, "system");
   });
 
+  it("streams reasoning apart from the reply, in every format servers use", async () => {
+    restore = mockSSE([
+      { choices: [{ delta: { reasoning: "Open" } }] },
+      { choices: [{ delta: { reasoning_content: "Router, " } }] },
+      { choices: [{ delta: { reasoning_details: [{ type: "reasoning.text", text: "then " }, { type: "reasoning.summary", summary: "details." }] } }] },
+      { choices: [{ delta: { reasoning_details: [{ type: "reasoning.encrypted", data: "xyz" }] } }] },
+      { choices: [{ delta: { content: "Answer" } }] },
+      { choices: [{ delta: {}, finish_reason: "stop" }] },
+    ]).restore;
+    const got: string[] = [];
+    const res = await openaiCompatible("m", "k", "http://x").complete("s", user, [], (d, kind) => got.push(`${kind}:${d}`));
+    assert.deepEqual(got, ["reasoning:Open", "reasoning:Router, ", "reasoning:then details.", "text:Answer"]);
+    assert.equal(res.message.reasoning, "OpenRouter, then details.");
+    assert.equal(res.message.content, "Answer");
+  });
+
+  it("never sends reasoning back to the model", async () => {
+    const m = mockSSE([{ choices: [{ delta: {}, finish_reason: "stop" }] }]);
+    restore = m.restore;
+    const history: Message[] = [
+      { role: "user", content: "hi" },
+      { role: "assistant", content: "hello", reasoning: "SECRET THOUGHTS" },
+      { role: "user", content: "again" },
+    ];
+    await openaiCompatible("m", "k", "http://x").complete("s", history, []);
+    assert.doesNotMatch(JSON.stringify(m.requests[0].body), /SECRET THOUGHTS/);
+  });
+
+  it("leaves reasoning out of the message when there was none", async () => {
+    restore = mockSSE([{ choices: [{ delta: { content: "hi" }, finish_reason: "stop" }] }]).restore;
+    const res = await openaiCompatible("m", "k", "http://x").complete("s", user, []);
+    assert.equal("reasoning" in res.message, false);
+  });
+
   it("caps max_tokens only when asked (OpenRouter reserves credit for it)", async () => {
     const done = [{ choices: [{ delta: {}, finish_reason: "stop" }] }];
     let m = mockSSE(done);

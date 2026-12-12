@@ -18,7 +18,7 @@ export function scriptedProvider(turns: Array<Array<Pick<ToolCall, "name"> & Par
     async complete(_system, messages, _tools, onDelta): Promise<ModelResponse> {
       seen.push([...messages]);
       const calls = (turns[i++] ?? []).map((c, n) => ({ id: `t${i}-${n}`, args: {}, ...c }));
-      if (text) onDelta?.(text);
+      if (text) onDelta?.(text, "text");
       return {
         message: { role: "assistant", content: text, toolCalls: calls },
         usage: { inputTokens: 10, outputTokens: 5 },

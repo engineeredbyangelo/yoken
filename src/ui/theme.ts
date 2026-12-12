@@ -15,5 +15,6 @@ export const glyph = {
   tool: "●",
   result: "⎿",
   info: "·",
+  thinking: "✻",
   error: "✖",
 } as const;

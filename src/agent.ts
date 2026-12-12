@@ -14,6 +14,10 @@ export interface AgentOptions {
 export interface AgentEvents {
   /** Fires repeatedly while the model is writing. */
   onDelta?(text: string): void;
+  /** Fires repeatedly while the model is thinking (reasoning models only). */
+  onReasoningDelta?(text: string): void;
+  /** Fires once with the complete reasoning of an assistant turn, before onText. */
+  onReasoning?(text: string): void;
   /** Fires once with the complete text of an assistant turn. */
   onText?(text: string): void;
   onToolCall?(name: string, args: ToolCall["args"]): void;
@@ -58,11 +62,22 @@ export class Agent {
    * a tool call: the model must not carry on (or retry) until the user says what to do.
    * Aborting `signal` cancels it with a CancelledError.
    */
+  /** The model's reasoning in the latest turn (since the last user message), one entry per step. */
+  lastReasoning(): string[] {
+    const steps: string[] = [];
+    for (let i = this.messages.length - 1; i >= 0 && this.messages[i].role !== "user"; i--) {
+      const r = this.messages[i].reasoning;
+      if (r?.trim()) steps.unshift(r);
+    }
+    return steps;
+  }
+
   async send(input: string, ev: AgentEvents = {}, signal?: AbortSignal): Promise<void> {
     this.push({ role: "user", content: input });
 
     for (let step = 0; step < MAX_STEPS; step++) {
-      const res = await this.provider.complete(this.system, this.messages, this.tools, ev.onDelta, signal);
+      const onDelta = (t: string, kind: "text" | "reasoning") => (kind === "reasoning" ? ev.onReasoningDelta : ev.onDelta)?.(t);
+      const res = await this.provider.complete(this.system, this.messages, this.tools, onDelta, signal);
       this.log.write("request", withoutMessages(res.rawRequest));
 
       this.total.inputTokens += res.usage.inputTokens;
@@ -70,6 +85,7 @@ export class Agent {
       ev.onUsage?.(res.usage, this.total);
 
       this.push(res.message);
+      if (res.message.reasoning?.trim()) ev.onReasoning?.(res.message.reasoning);
       if (res.message.content.trim()) ev.onText?.(res.message.content);
       if (!res.message.toolCalls?.length) {
         // Never stop silently: a reply cut off at the output limit is not a final answer.

@@ -9,6 +9,7 @@ export function formatReplay(jsonl: string): string[] {
   for (const line of jsonl.split("\n").filter(Boolean)) {
     const { type, data } = JSON.parse(line) as { type: string; data: Message };
     if (type !== "message") continue;
+    if (data.reasoning) lines.push(`${c.dim}[reasoning] ${data.reasoning}${c.reset}`);
     lines.push(`${ROLE_COLOR[data.role]}[${data.role}]${c.reset} ${data.content}`);
     for (const t of data.toolCalls ?? []) lines.push(`${c.yellow}  → ${t.name} ${JSON.stringify(t.args)}${c.reset}`);
   }
