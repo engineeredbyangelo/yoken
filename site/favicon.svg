@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- The block "Y" from the CLI wordmark, with its top-to-bottom gradient. -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="0.5" stop-color="#60a5fa"/>
+      <stop offset="1" stop-color="#c084fc"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#0b0b0e"/>
+  <g fill="url(#g)">
+    <rect x="8" y="10" width="12" height="9"/><rect x="44" y="10" width="12" height="9"/>
+    <rect x="14" y="19" width="12" height="9"/><rect x="38" y="19" width="12" height="9"/>
+    <rect x="20" y="28" width="24" height="9"/>
+    <rect x="26" y="37" width="12" height="18"/>
+  </g>
+</svg>

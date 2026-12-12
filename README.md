@@ -7,7 +7,7 @@
 Yoken is a **transparent, hackable** coding agent for your terminal. You can see every prompt, tool call and token, and the core is small enough to read in an afternoon.
 
 ## Install
-Requires Node.js 20+.
+Requires Node.js 20+ on macOS or Linux. On Windows, run it inside [WSL](https://learn.microsoft.com/windows/wsl/install).
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/engineeredbyangelo/yoken/main/install.sh | bash

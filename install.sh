@@ -56,17 +56,33 @@ echo "Yoken is a transparent coding agent: you see every prompt, tool call and"
 echo "token, and it asks before editing files or running commands."
 echo
 printf '\033[1mNext steps\033[0m\n'
+# The command that puts $1 on the PATH for the user's shell (zsh is the macOS default).
+path_command() {
+  case "$(basename "${SHELL:-}")" in
+    zsh)  echo "echo 'export PATH=\"$1:\$PATH\"' >> ~/.zshrc" ;;
+    fish) echo "fish_add_path $1" ;;
+    bash)
+      # macOS terminals start login shells, which read ~/.bash_profile, not ~/.bashrc.
+      if [ "$(uname -s)" = Darwin ]; then echo "echo 'export PATH=\"$1:\$PATH\"' >> ~/.bash_profile"
+      else echo "echo 'export PATH=\"$1:\$PATH\"' >> ~/.bashrc"; fi ;;
+    *)    echo "echo 'export PATH=\"$1:\$PATH\"' >> ~/.profile" ;;
+  esac
+}
+
 step=1
 case ":$PATH:" in
   *":$bin_dir:"*) ;;
   *)
     printf '  %s  Add Yoken to your PATH, then open a new terminal:\n' "$step"
-    printf '       \033[36mecho '"'"'export PATH="%s:$PATH"'"'"' >> ~/.bashrc\033[0m\n' "$bin_dir"
+    printf '       \033[36m%s\033[0m\n' "$(path_command "$bin_dir")"
     step=$((step + 1))
     ;;
 esac
 printf '  %s  Start it:                 \033[36myoken\033[0m          (no API key? it opens a demo)\n' "$step"; step=$((step + 1))
-printf '  %s  Connect a model:          \033[36mexport ANTHROPIC_API_KEY=…\033[0m  or  \033[36myoken -p ollama\033[0m\n' "$step"; step=$((step + 1))
+printf '  %s  Connect a model, any one of:\n' "$step"; step=$((step + 1))
+printf '       \033[36mexport OPENROUTER_API_KEY=…\033[0m   hundreds of models, one key\n'
+printf '       \033[36mexport ANTHROPIC_API_KEY=…\033[0m    or  \033[36mOPENAI_API_KEY=…\033[0m\n'
+printf '       \033[36myoken -p ollama\033[0m               free, runs locally\n'
 printf '  %s  See every option:         \033[36myoken --help\033[0m\n' "$step"
 echo
 echo "Docs & source: https://github.com/engineeredbyangelo/yoken"

@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Yoken: see exactly how AI agents work</title>
+  <meta name="description" content="Yoken is a free, open source coding agent for your terminal. See every prompt, tool call and token, approve every change, and bring any AI model." />
+  <meta name="theme-color" content="#0b0b0e" />
+  <meta property="og:title" content="Yoken: see exactly how AI agents work" />
+  <meta property="og:description" content="A free, open source coding agent for your terminal. Nothing is hidden: every prompt, tool call, diff and token is on screen." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://engineeredbyangelo.github.io/yoken/" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="fonts/JetBrainsMono.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top" aria-label="Yoken home">
+        <!-- The CLI's wordmark (src/ui/logo.ts), drawn tiny. -->
+        <pre class="logo logo-mini" aria-hidden="true"><span>██╗   ██╗ ██████╗ ██╗  ██╗███████╗███╗   ██╗</span>
+<span>╚██╗ ██╔╝██╔═══██╗██║ ██╔╝██╔════╝████╗  ██║</span>
+<span> ╚████╔╝ ██║   ██║█████╔╝ █████╗  ██╔██╗ ██║</span>
+<span>  ╚██╔╝  ██║   ██║██╔═██╗ ██╔══╝  ██║╚██╗██║</span>
+<span>   ██║   ╚██████╔╝██║  ██╗███████╗██║ ╚████║</span>
+<span>   ╚═╝    ╚═════╝ ╚═╝  ╚═╝╚══════╝╚═╝  ╚═══╝</span></pre>
+        <span class="ver" data-version>v0.4.0</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="#features">features</a>
+        <a href="#loop">how it works</a>
+        <a href="#models">models</a>
+        <a href="#faq">faq</a>
+        <a class="nav-gh" href="https://github.com/engineeredbyangelo/yoken">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+          <span>GitHub</span><span class="stars" data-stars hidden></span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO: the screen you get when you run `yoken` -->
+    <section class="hero wrap" id="top">
+      <p class="run" aria-hidden="true"><span class="c-muted">~/projects</span> <span class="c-accent">$</span> yoken</p>
+      <pre class="logo logo-hero" aria-hidden="true"><span>██╗   ██╗ ██████╗ ██╗  ██╗███████╗███╗   ██╗</span>
+<span>╚██╗ ██╔╝██╔═══██╗██║ ██╔╝██╔════╝████╗  ██║</span>
+<span> ╚████╔╝ ██║   ██║█████╔╝ █████╗  ██╔██╗ ██║</span>
+<span>  ╚██╔╝  ██║   ██║██╔═██╗ ██╔══╝  ██║╚██╗██║</span>
+<span>   ██║   ╚██████╔╝██║  ██╗███████╗██║ ╚████║</span>
+<span>   ╚═╝    ╚═════╝ ╚═╝  ╚═╝╚══════╝╚═╝  ╚═══╝</span></pre>
+
+      <p class="welcome"><b>Welcome to Yoken</b> <span class="c-muted" data-version>v0.4.0</span></p>
+      <h1>See exactly how <span class="nowrap">AI agents</span> work.</h1>
+
+      <div class="install" data-copy-scope>
+        <div class="install-tabs" role="tablist" aria-label="Install method">
+          <button role="tab" aria-selected="true" aria-controls="i-curl" id="it-curl">curl</button>
+          <button role="tab" aria-selected="false" aria-controls="i-npm" id="it-npm" tabindex="-1">npm</button>
+        </div>
+        <div class="install-row">
+          <span class="prompt" aria-hidden="true">$</span>
+          <code class="install-cmd" id="i-curl" role="tabpanel" aria-labelledby="it-curl">curl -fsSL https://<wbr>raw.githubusercontent.com/<wbr>engineeredbyangelo/<wbr>yoken/<wbr>main/<wbr>install.sh <wbr>| bash</code>
+          <code class="install-cmd" id="i-npm" role="tabpanel" aria-labelledby="it-npm" hidden>npm install -g https://<wbr>github.com/<wbr>engineeredbyangelo/<wbr>yoken/<wbr>releases/<wbr>latest/<wbr>download/<wbr>yoken.tgz</code>
+          <button class="copy" type="button" aria-label="Copy install command">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+            <span class="copy-label">copy</span>
+          </button>
+        </div>
+      </div>
+      <p class="note">node 20+ · macOS &amp; linux · windows via <a href="https://learn.microsoft.com/windows/wsl/install">WSL</a></p>
+
+      <p class="lead">
+        An open source harness that helps humans work better with AI agents.
+        <span class="c-muted">Nothing is hidden: you see every step the agent takes, so you learn how agents really work.</span>
+      </p>
+
+      <div class="hero-grid">
+        <dl class="session" aria-label="What you get">
+          <div><dt>models</dt><dd>any: OpenRouter, Anthropic, OpenAI, Ollama, local</dd></div>
+          <div><dt>approvals</dt><dd>on: asks before write, edit and bash</dd></div>
+          <div><dt>telemetry</dt><dd>none: no accounts, no servers</dd></div>
+          <div><dt>license</dt><dd>MIT: free and open source</dd></div>
+        </dl>
+        <div class="started">
+          <p class="started-title">Getting started</p>
+          <ol>
+            <li><span class="c-accent">1  Ask</span><span>describe what you want to build</span></li>
+            <li><span class="c-accent">2  Watch</span><span>every tool call and token, live</span></li>
+            <li><span class="c-accent">3  Decide</span><span>approve or deny every change</span></li>
+            <li><span class="c-accent">4  Inspect</span><span><kbd>ctrl+o</kbd> shows what the model sees</span></li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/engineeredbyangelo/yoken">Star on GitHub <span aria-hidden="true">★</span></a>
+        <a class="btn" href="#demo">Watch it work <span aria-hidden="true">↓</span></a>
+        <span class="hint">no API key? <code>yoken</code> opens an offline demo</span>
+      </div>
+    </section>
+
+    <!-- DEMO TERMINAL -->
+    <section class="demo wrap" id="demo" aria-label="Yoken session demo">
+      <div class="term" aria-hidden="true">
+        <div class="term-bar">
+          <span></span><span></span><span></span>
+          <p>yoken · ~/projects/hello</p>
+          <button class="replay" type="button" tabindex="-1">↻ replay</button>
+        </div>
+        <div class="term-body" id="term"></div>
+        <div class="term-status"><span>openrouter / deepseek/deepseek-v4-flash</span><span id="term-tokens">0 in / 0 out</span></div>
+      </div>
+      <p class="sr-only">
+        A recorded Yoken session: the user asks to fix a typo. Yoken shows the model's reasoning, a read tool call,
+        an approval prompt with a diff, then the edit and the final answer, with token counts.
+      </p>
+      <ul class="legend">
+        <li><b>✻</b> its thinking, live</li>
+        <li><b>●</b> every tool call</li>
+        <li><b>y/n</b> you approve changes</li>
+        <li><b>±</b> a diff for every edit</li>
+      </ul>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="section wrap" id="features">
+      <p class="kicker"><span>01</span> why yoken</p>
+      <h2>A glass box, not a black box.</h2>
+      <p class="section-lead">Most coding agents hide the interesting part. Yoken puts it on screen, so you build real intuition for how agents behave and where they go wrong.</p>
+
+      <div class="grid">
+        <article class="cell">
+          <p class="mark">[ctrl+o]</p>
+          <h3>Nothing is hidden</h3>
+          <p>Every prompt, tool call, result and token is on screen. One key shows exactly what the model sees next.</p>
+        </article>
+        <article class="cell">
+          <p class="mark">[✻]</p>
+          <h3>Watch it think</h3>
+          <p>Reasoning streams live, then folds into one line. <kbd>ctrl+t</kbd> reads the whole thing.</p>
+        </article>
+        <article class="cell">
+          <p class="mark">[y/n]</p>
+          <h3>You stay in charge</h3>
+          <p>Yoken asks before it writes a file or runs a command. Allow once, always, or deny and redirect it.</p>
+        </article>
+        <article class="cell">
+          <p class="mark">[±]</p>
+          <h3>A diff for every change</h3>
+          <p>Every write and edit shows exactly which lines change, before you approve and in the transcript after.</p>
+        </article>
+        <article class="cell">
+          <p class="mark">[esc]</p>
+          <h3>Stop it anytime</h3>
+          <p>Cancel a turn instantly, even mid-command. Silent servers time out instead of hanging forever.</p>
+        </article>
+        <article class="cell">
+          <p class="mark">[~/.yoken]</p>
+          <h3>Your sessions, your files</h3>
+          <p>Every session is plain JSONL on your disk. Replay any of them with <code>yoken replay</code>.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- AGENT LOOP -->
+    <section class="section wrap" id="loop">
+      <p class="kicker"><span>02</span> how it works</p>
+      <h2>An agent is a loop. See every turn of it.</h2>
+      <div class="loop">
+        <ol class="steps">
+          <li><span>01</span><div><h3>send</h3><p>Your message, the conversation and the tool list go to the model.</p></div></li>
+          <li><span>02</span><div><h3>think &amp; ask</h3><p>The model reasons, then answers or asks to use a tool: read, write, edit or bash.</p></div></li>
+          <li><span>03</span><div><h3>approve &amp; run</h3><p>You see the exact command or diff. Approve it, and Yoken runs the tool.</p></div></li>
+          <li><span>04</span><div><h3>repeat</h3><p>The result goes back to the model, until it gives a final answer.</p></div></li>
+        </ol>
+        <figure class="code">
+          <figcaption>src/agent.ts</figcaption>
+<pre><code><span class="c">// the agent loop, in plain TypeScript</span>
+<span class="k">for</span> (<span class="k">let</span> step = 0; step &lt; MAX_STEPS; step++) {
+  <span class="k">const</span> res = <span class="k">await</span> provider.<span class="f">complete</span>(system, messages, tools);
+  messages.<span class="f">push</span>(res.message);
+  <span class="k">if</span> (!res.message.toolCalls?.length) <span class="k">return</span>; <span class="c">// final answer</span>
+
+  <span class="k">for</span> (<span class="k">const</span> call <span class="k">of</span> res.message.toolCalls) {
+    <span class="k">const</span> result = <span class="k">await</span> <span class="f">runTool</span>(call); <span class="c">// asks you first</span>
+    messages.<span class="f">push</span>({ role: <span class="s">"tool"</span>, content: result });
+  }
+}</code></pre>
+        </figure>
+      </div>
+    </section>
+
+    <!-- MODELS -->
+    <section class="section wrap" id="models">
+      <p class="kicker"><span>03</span> bring your own model</p>
+      <h2>Any model. Your keys stay on your machine.</h2>
+      <p class="section-lead">Set a key and go. Yoken talks straight to your provider: no middleman, no account, no markup.</p>
+
+      <div class="providers">
+        <div class="tabs" role="tablist" aria-label="Model providers">
+          <button role="tab" aria-selected="true" aria-controls="p-openrouter" id="t-openrouter">openrouter</button>
+          <button role="tab" aria-selected="false" aria-controls="p-anthropic" id="t-anthropic" tabindex="-1">anthropic</button>
+          <button role="tab" aria-selected="false" aria-controls="p-openai" id="t-openai" tabindex="-1">openai</button>
+          <button role="tab" aria-selected="false" aria-controls="p-ollama" id="t-ollama" tabindex="-1">ollama</button>
+          <button role="tab" aria-selected="false" aria-controls="p-local" id="t-local" tabindex="-1">local</button>
+        </div>
+        <div class="panel" role="tabpanel" id="p-openrouter" aria-labelledby="t-openrouter">
+          <p># Hundreds of models with one key, from frontier to budget. A great way to start.</p>
+          <div class="snippet"><code id="s-openrouter">export OPENROUTER_API_KEY=sk-or-…
+yoken -m deepseek/<wbr>deepseek-v4-flash</code><button class="copy" type="button" data-copy-from="s-openrouter" aria-label="Copy OpenRouter command"><span class="copy-label">copy</span></button></div>
+        </div>
+        <div class="panel" role="tabpanel" id="p-anthropic" aria-labelledby="t-anthropic" hidden>
+          <p># Claude models, direct from Anthropic.</p>
+          <div class="snippet"><code id="s-anthropic">export ANTHROPIC_API_KEY=sk-ant-…
+yoken -m claude-sonnet-4-5</code><button class="copy" type="button" data-copy-from="s-anthropic" aria-label="Copy Anthropic command"><span class="copy-label">copy</span></button></div>
+        </div>
+        <div class="panel" role="tabpanel" id="p-openai" aria-labelledby="t-openai" hidden>
+          <p># GPT models, or any OpenAI-compatible cloud (Groq, Together, …) with OPENAI_BASE_URL.</p>
+          <div class="snippet"><code id="s-openai">export OPENAI_API_KEY=sk-…
+yoken -p openai -m gpt-4o</code><button class="copy" type="button" data-copy-from="s-openai" aria-label="Copy OpenAI command"><span class="copy-label">copy</span></button></div>
+        </div>
+        <div class="panel" role="tabpanel" id="p-ollama" aria-labelledby="t-ollama" hidden>
+          <p># Free and fully local. Nothing leaves your machine.</p>
+          <div class="snippet"><code id="s-ollama">ollama pull qwen2.5-coder
+yoken -p ollama -m qwen2.5-coder</code><button class="copy" type="button" data-copy-from="s-ollama" aria-label="Copy Ollama command"><span class="copy-label">copy</span></button></div>
+        </div>
+        <div class="panel" role="tabpanel" id="p-local" aria-labelledby="t-local" hidden>
+          <p># LM Studio, vLLM, llama.cpp: any OpenAI-compatible server. The key can be any value.</p>
+          <div class="snippet"><code id="s-local">OPENAI_API_KEY=none \
+OPENAI_BASE_URL=http://<wbr>localhost:1234/v1 \
+yoken -p openai -m your-model</code><button class="copy" type="button" data-copy-from="s-local" aria-label="Copy local server command"><span class="copy-label">copy</span></button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HACKABLE -->
+    <section class="section wrap" id="hack">
+      <p class="kicker"><span>04</span> hackable by design</p>
+      <h2>Small enough to read in an afternoon.</h2>
+      <p class="section-lead">The core is under 2,000 lines of plain TypeScript, written to be read, forked and changed. Add a tool, a provider or a command in a few lines.</p>
+      <div class="hack">
+        <dl class="stats">
+          <div><dt>&lt;2k</dt><dd>lines of code</dd></div>
+          <div><dt>4</dt><dd>core tools</dd></div>
+          <div><dt>5</dt><dd>providers</dd></div>
+          <div><dt>0</dt><dd>telemetry</dd></div>
+        </dl>
+        <div class="tree">
+          <p class="tree-root">yoken/src</p>
+          <ul>
+            <li><a href="https://github.com/engineeredbyangelo/yoken/blob/main/src/types.ts">types.ts</a><span># messages + tools: what an agent is</span></li>
+            <li><a href="https://github.com/engineeredbyangelo/yoken/blob/main/src/agent.ts">agent.ts</a><span># the agent loop</span></li>
+            <li><a href="https://github.com/engineeredbyangelo/yoken/blob/main/src/tools/index.ts">tools/</a><span># read, write, edit, bash</span></li>
+            <li><a href="https://github.com/engineeredbyangelo/yoken/tree/main/src/providers">providers/</a><span># one adapter per model API</span></li>
+            <li><a href="https://github.com/engineeredbyangelo/yoken/tree/main/src/ui">ui/</a><span># the terminal interface</span></li>
+          </ul>
+        </div>
+      </div>
+      <a class="link-more" href="https://github.com/engineeredbyangelo/yoken/blob/main/CONTRIBUTING.md">read the contributing guide →</a>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section wrap" id="faq">
+      <p class="kicker"><span>05</span> faq</p>
+      <h2>Questions, answered.</h2>
+      <div class="faq">
+        <details>
+          <summary>Is Yoken really free?</summary>
+          <p>Yes. Yoken is MIT-licensed open source with no paid tier. You only pay your model provider for the tokens you use, or nothing at all with a local model via Ollama.</p>
+        </details>
+        <details>
+          <summary>How much do the models cost?</summary>
+          <p>It depends on the model. Budget models on OpenRouter cost cents per session; frontier models cost more. Yoken shows the token count of every request, and <code>/cost</code> totals the session, so there are no surprises.</p>
+        </details>
+        <details>
+          <summary>Where do my API keys and code go?</summary>
+          <p>Your keys are read from your environment and sent only to the provider you choose. Yoken has no servers, no accounts and no telemetry. Sessions are saved as plain files on your machine.</p>
+        </details>
+        <details>
+          <summary>Can it break my project?</summary>
+          <p>Yoken asks before every write, edit and shell command, and shows the exact command or diff first. You can deny, or press <kbd>esc</kbd> to stop at any time. (<code>--yolo</code> skips the prompts; use it with care.)</p>
+        </details>
+        <details>
+          <summary>Does it work on Windows?</summary>
+          <p>Yes, inside <a href="https://learn.microsoft.com/windows/wsl/install">WSL</a>. Yoken runs on macOS and Linux with Node.js 20 or newer.</p>
+        </details>
+        <details>
+          <summary>How is it different from other coding agents?</summary>
+          <p>Yoken is built to be understood. Instead of hiding the loop behind a polished surface, it shows you every step, and its code is small enough to read. It is a great tool and a great teacher.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- FINAL CTA -->
+    <section class="final wrap">
+      <h2>Start in one line.</h2>
+      <div class="install" data-copy-scope>
+        <div class="install-row">
+          <span class="prompt" aria-hidden="true">$</span>
+          <code class="install-cmd">curl -fsSL https://<wbr>raw.githubusercontent.com/<wbr>engineeredbyangelo/<wbr>yoken/<wbr>main/<wbr>install.sh <wbr>| bash</code>
+          <button class="copy" type="button" aria-label="Copy install command">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+            <span class="copy-label">copy</span>
+          </button>
+        </div>
+      </div>
+      <p class="note">then run <code>yoken</code></p>
+    </section>
+  </main>
+
+  <footer class="footer wrap">
+    <p class="c-muted">yoken · an open source harness that helps humans work better with AI agents</p>
+    <p class="links">
+      <a href="https://github.com/engineeredbyangelo/yoken">github</a>
+      <a href="https://github.com/engineeredbyangelo/yoken/releases">releases</a>
+      <a href="https://github.com/engineeredbyangelo/yoken/issues">issues</a>
+      <a href="https://github.com/engineeredbyangelo/yoken/blob/main/LICENSE">MIT license</a>
+    </p>
+  </footer>
+
+  <div class="toast" role="status" aria-live="polite" id="toast"></div>
+  <script src="script.js"></script>
+</body>
+</html>
